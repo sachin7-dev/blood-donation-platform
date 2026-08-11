@@ -1,0 +1,27 @@
+<body>
+<h1>Dashboard</h1>
+
+<div style="display:flex;gap:20px;">
+  <div style="background:#ffebee;padding:20px;border-radius:10px;width:200px;">
+    <h3>Total Donors</h3>
+    <p id="donorCount">0</p>
+  </div>
+
+  <div style="background:#e8f5e9;padding:20px;border-radius:10px;width:200px;">
+    <h3>Total Requests</h3>
+    <p id="requestCount">0</p>
+  </div>
+</div>
+
+<script>
+async function loadDashboard(){
+    const response = await fetch('http://localhost:8080/dashboard');
+    const data = await response.json();
+
+    document.getElementById('donorCount').innerText = data.totalDonors;
+    document.getElementById('requestCount').innerText = data.totalRequests;
+}
+
+loadDashboard();
+</script>
+</body>

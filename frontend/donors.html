@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>All Donors</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h2>Registered Donors</h2>
+
+<input type="text" id="search" placeholder="Search blood group (e.g. O+)">
+<button onclick="loadDonors()">Search</button>
+
+<div id="donorList">Loading...</div>
+
+<script>
+async function loadDonors(){
+    const response = await fetch('http://localhost:8080/donors');
+    let donors = await response.json();
+
+    const search = document.getElementById('search').value.trim().toUpperCase();
+
+    if(search){
+        donors = donors.filter(d => d.bloodGroup.toUpperCase() === search);
+    }
+
+    let html = '';
+
+    if(donors.length === 0){
+        html = '<p>No donors found.</p>';
+    } else {
+        donors.forEach(d => {
+            html += `
+            <div style="border:1px solid #ccc;padding:10px;margin:10px 0;">
+              <h3>${d.name}</h3>
+              <p><b>Blood Group:</b> ${d.bloodGroup}</p>
+              <p><b>Phone:</b> ${d.phone}</p>
+              <p><b>City:</b> ${d.city}</p>
+            </div>`;
+        });
+    }
+
+    document.getElementById('donorList').innerHTML = html;
+}
+
+loadDonors();
+</script>
+</body>
+</html>

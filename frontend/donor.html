@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Register Donor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h2>Register Donor</h2>
+
+<form id="donorForm">
+  <input type="text" id="name" placeholder="Name" required>
+  <input type="text" id="bloodGroup" placeholder="Blood Group" required>
+  <input type="text" id="phone" placeholder="Phone" required>
+  <input type="text" id="city" placeholder="City" required>
+  <button type="submit">Register</button>
+</form>
+
+<script>
+document.getElementById('donorForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    const donor = {
+        name: document.getElementById('name').value,
+        bloodGroup: document.getElementById('bloodGroup').value,
+        phone: document.getElementById('phone').value,
+        city: document.getElementById('city').value,
+        available: true
+    };
+
+    const response = await fetch('http://localhost:8080/donors', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(donor)
+    });
+
+    if(response.ok){
+        alert('Donor registered successfully');
+        this.reset();
+    }else{
+        alert('Error');
+    }
+});
+</script>
+</body>
+</html>

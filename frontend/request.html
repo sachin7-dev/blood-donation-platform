@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>Request Blood</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<h2>Request Blood</h2>
+
+<form id="requestForm">
+  <input type="text" id="patientName" placeholder="Patient Name" required>
+  <input type="text" id="bloodGroup" placeholder="Blood Group" required>
+  <input type="text" id="hospital" placeholder="Hospital" required>
+  <input type="text" id="city" placeholder="City" required>
+
+  <label>Urgency Level</label>
+  <select id="urgency">
+    <option value="LOW">LOW</option>
+    <option value="MEDIUM">MEDIUM</option>
+    <option value="HIGH">HIGH - Emergency</option>
+  </select>
+
+  <button type="submit">Submit Request</button>
+</form>
+
+<div id="matches"></div>
+
+<script>
+document.getElementById('requestForm').addEventListener('submit', async function(e){
+    e.preventDefault();
+
+    const request = {
+        patientName: document.getElementById('patientName').value,
+        bloodGroup: document.getElementById('bloodGroup').value,
+        hospital: document.getElementById('hospital').value,
+        city: document.getElementById('city').value,
+        urgency: document.getElementById('urgency').value
+    };
+
+    await fetch('http://localhost:8080/requests', {
+        method:'POST',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(request)
+    });
+
+    const response = await fetch('http://localhost:8080/match/' + request.bloodGroup);
+    const donors = await response.json();
+
+    let html = '<h3>Matching Donors</h3>';
+    donors.forEach(d => {
+        html += `<p>${d.name} - ${d.phone} - ${d.city}</p>`;
+    });
+
+    document.getElementById('matches').innerHTML = html;
+});
+</script>
+</body>
+</html>
