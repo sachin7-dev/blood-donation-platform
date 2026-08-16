@@ -15,7 +15,7 @@
 
 <script>
 async function loadDonors(){
-    const response = await fetch('http://localhost:8080/donors');
+    const response = await fetch('https://blood-donation-platform-production-5e3d.up.railway.app/donors');
     let donors = await response.json();
 
     const search = document.getElementById('search').value.trim().toUpperCase();
