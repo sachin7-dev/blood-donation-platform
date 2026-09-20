@@ -1,50 +1,82 @@
-const API_URL = "https://blood-donation-platform-production-5e3d.up.railway.app";
-
 const donorForm = document.getElementById("donorForm");
 const message = document.getElementById("message");
 
-donorForm.addEventListener("submit", async function (event) {
+if (donorForm) {
 
-    event.preventDefault();
+    donorForm.addEventListener("submit", async function (event) {
 
-    const donor = {
-        name: document.getElementById("name").value,
-        bloodGroup: document.getElementById("bloodGroup").value,
-        phone: document.getElementById("phone").value,
-        city: document.getElementById("city").value
-    };
+        event.preventDefault();
 
-    try {
+        message.textContent = "Registering donor...";
 
-        const response = await fetch(API_URL + "/api/donors", {
-            method: "POST",
+        const donor = {
 
-            headers: {
-                "Content-Type": "application/json"
-            },
+            name: document
+                .getElementById("name")
+                .value
+                .trim(),
 
-            body: JSON.stringify(donor)
-        });
+            bloodGroup: document
+                .getElementById("bloodGroup")
+                .value
+                .trim()
+                .toUpperCase(),
 
-        if (!response.ok) {
-            throw new Error("Server returned an error");
+            phone: document
+                .getElementById("phone")
+                .value
+                .trim(),
+
+            city: document
+                .getElementById("city")
+                .value
+                .trim(),
+
+            available: true
+        };
+
+        try {
+
+            const response = await fetch(
+                API_URL + "/api/donors",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify(donor)
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Server returned HTTP " +
+                    response.status
+                );
+            }
+
+            const result = await response.json();
+
+            console.log("Donor registered:", result);
+
+            message.textContent =
+                "Donor registered successfully!";
+
+            message.className = "success";
+
+            donorForm.reset();
+
+        } catch (error) {
+
+            console.error("Donor registration error:", error);
+
+            message.textContent =
+                "Unable to register donor. Please check the backend.";
+
+            message.className = "error";
         }
-
-        const result = await response.json();
-
-        console.log("Donor registered:", result);
-
-        message.textContent = "Donor registered successfully!";
-
-        donorForm.reset();
-
-    } catch (error) {
-
-        console.error("Error:", error);
-
-        message.textContent =
-            "Unable to register donor. Please check the backend.";
-
-    }
-
-});
+    });
+}

@@ -18,10 +18,20 @@ public class MatchingService {
 
     public List<Donor> findMatchingDonors(String bloodGroup) {
 
-        List<Donor> donors =
-                donorRepository.findByBloodGroupAndAvailable(bloodGroup, true);
+        String group = bloodGroup.trim().toUpperCase();
 
-        donors.sort(Comparator.comparing(Donor::getCity));
+        List<Donor> donors =
+                donorRepository.findByBloodGroupAndAvailable(
+                        group,
+                        true
+                );
+
+        donors.sort(
+                Comparator.comparing(
+                        Donor::getCity,
+                        String.CASE_INSENSITIVE_ORDER
+                )
+        );
 
         return donors;
     }

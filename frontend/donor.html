@@ -1,46 +1,96 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <title>Register Donor</title>
-  <link rel="stylesheet" href="style.css">
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Register Donor</title>
+
+    <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
-<h2>Register Donor</h2>
 
-<form id="donorForm">
-  <input type="text" id="name" placeholder="Name" required>
-  <input type="text" id="bloodGroup" placeholder="Blood Group" required>
-  <input type="text" id="phone" placeholder="Phone" required>
-  <input type="text" id="city" placeholder="City" required>
-  <button type="submit">Register</button>
-</form>
+    <main class="container">
 
-<script>
-document.getElementById('donorForm').addEventListener('submit', async function(e){
-    e.preventDefault();
+        <h1>Register Donor</h1>
 
-    const donor = {
-        name: document.getElementById('name').value,
-        bloodGroup: document.getElementById('bloodGroup').value,
-        phone: document.getElementById('phone').value,
-        city: document.getElementById('city').value,
-        available: true
-    };
+        <form id="donorForm">
 
-    const response = await fetch('https://blood-donation-platform-production-5e3d.up.railway.app/donors', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(donor)
-    });
+            <label for="name">
+                Name
+            </label>
 
-    if(response.ok){
-        alert('Donor registered successfully');
-        this.reset();
-    }else{
-        alert('Error');
-    }
-});
-</script>
+            <input
+                type="text"
+                id="name"
+                placeholder="Enter your name"
+                required
+            >
+
+            <label for="bloodGroup">
+                Blood Group
+            </label>
+
+            <select id="bloodGroup" required>
+
+                <option value="">
+                    Select Blood Group
+                </option>
+
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
+
+            </select>
+
+            <label for="phone">
+                Phone
+            </label>
+
+            <input
+                type="tel"
+                id="phone"
+                placeholder="Enter phone number"
+                required
+            >
+
+            <label for="city">
+                City
+            </label>
+
+            <input
+                type="text"
+                id="city"
+                placeholder="Enter city"
+                required
+            >
+
+            <button type="submit">
+                Register Donor
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+
+    </main>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+
 </body>
+
 </html>

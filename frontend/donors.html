@@ -1,49 +1,152 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <title>All Donors</title>
-  <link rel="stylesheet" href="style.css">
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Registered Donors</title>
+
+    <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
-<h2>Registered Donors</h2>
 
-<input type="text" id="search" placeholder="Search blood group (e.g. O+)">
-<button onclick="loadDonors()">Search</button>
+    <main class="container">
 
-<div id="donorList">Loading...</div>
+        <h1>Registered Donors</h1>
 
-<script>
-async function loadDonors(){
-    const response = await fetch('https://blood-donation-platform-production-5e3d.up.railway.app/donors');
-    let donors = await response.json();
+        <div class="search-box">
 
-    const search = document.getElementById('search').value.trim().toUpperCase();
+            <input
+                type="text"
+                id="search"
+                placeholder="Search blood group, e.g. O+"
+            >
 
-    if(search){
-        donors = donors.filter(d => d.bloodGroup.toUpperCase() === search);
-    }
+            <button onclick="loadDonors()">
+                Search
+            </button>
 
-    let html = '';
+        </div>
 
-    if(donors.length === 0){
-        html = '<p>No donors found.</p>';
-    } else {
-        donors.forEach(d => {
-            html += `
-            <div style="border:1px solid #ccc;padding:10px;margin:10px 0;">
-              <h3>${d.name}</h3>
-              <p><b>Blood Group:</b> ${d.bloodGroup}</p>
-              <p><b>Phone:</b> ${d.phone}</p>
-              <p><b>City:</b> ${d.city}</p>
-            </div>`;
-        });
-    }
+        <div id="donorList">
+            Loading...
+        </div>
 
-    document.getElementById('donorList').innerHTML = html;
-}
+    </main>
 
-loadDonors();
-</script>
+    <script src="config.js"></script>
+
+    <script>
+
+        async function loadDonors() {
+
+            const donorList =
+                document.getElementById("donorList");
+
+            donorList.innerHTML =
+                "<p>Loading donors...</p>";
+
+            try {
+
+                const response = await fetch(
+                    API_URL + "/api/donors"
+                );
+
+                if (!response.ok) {
+
+                    throw new Error(
+                        "Server returned HTTP " +
+                        response.status
+                    );
+                }
+
+                let donors = await response.json();
+
+                const search =
+                    document
+                        .getElementById("search")
+                        .value
+                        .trim()
+                        .toUpperCase();
+
+                if (search) {
+
+                    donors = donors.filter(
+                        donor =>
+                            donor.bloodGroup
+                                .toUpperCase() === search
+                    );
+                }
+
+                if (donors.length === 0) {
+
+                    donorList.innerHTML =
+                        "<p>No donors found.</p>";
+
+                    return;
+                }
+
+                let html = "";
+
+                donors.forEach(donor => {
+
+                    html += `
+                        <div class="donor-card">
+
+                            <h3>${donor.name}</h3>
+
+                            <p>
+                                <strong>Blood Group:</strong>
+                                ${donor.bloodGroup}
+                            </p>
+
+                            <p>
+                                <strong>Phone:</strong>
+                                ${donor.phone}
+                            </p>
+
+                            <p>
+                                <strong>City:</strong>
+                                ${donor.city}
+                            </p>
+
+                            <p>
+                                <strong>Available:</strong>
+                                ${donor.available ? "Yes" : "No"}
+                            </p>
+
+                        </div>
+                    `;
+                });
+
+                donorList.innerHTML = html;
+
+            } catch (error) {
+
+                console.error(
+                    "Loading donors failed:",
+                    error
+                );
+
+                donorList.innerHTML =
+                    `<p class="error">
+                        Unable to load donors.
+                    </p>`;
+            }
+        }
+
+        loadDonors();
+
+    </script>
+
 </body>
+
 </html>

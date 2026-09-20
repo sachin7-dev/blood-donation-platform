@@ -7,8 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/donors")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/donors")
 public class DonorController {
 
     private final DonorRepository donorRepository;
@@ -24,6 +23,13 @@ public class DonorController {
 
     @PostMapping
     public Donor addDonor(@RequestBody Donor donor) {
+
+        donor.setBloodGroup(
+                donor.getBloodGroup().trim().toUpperCase()
+        );
+
+        donor.setAvailable(true);
+
         return donorRepository.save(donor);
     }
 }

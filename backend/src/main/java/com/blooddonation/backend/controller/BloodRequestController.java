@@ -7,8 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/requests")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/requests")
 public class BloodRequestController {
 
     private final BloodRequestRepository repository;
@@ -24,6 +23,15 @@ public class BloodRequestController {
 
     @PostMapping
     public BloodRequest addRequest(@RequestBody BloodRequest request) {
+
+        request.setBloodGroup(
+                request.getBloodGroup().trim().toUpperCase()
+        );
+
+        request.setUrgency(
+                request.getUrgency().trim().toUpperCase()
+        );
+
         return repository.save(request);
     }
 }

@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,41 +12,70 @@
 
 <body>
 
-    <h1>Blood Donation Network</h1>
+    <main class="container">
 
-    <h2>Donor Registration</h2>
+        <h1>Blood Donation Network</h1>
 
-    <form id="donorForm">
+        <h2>Donor Registration</h2>
 
-        <label>Name</label>
-        <input type="text" id="name" required>
+        <form id="donorForm">
 
-        <label>Blood Group</label>
-        <select id="bloodGroup" required>
-            <option value="">Select Blood Group</option>
-            <option value="A+">A+</option>
-            <option value="A-">A-</option>
-            <option value="B+">B+</option>
-            <option value="B-">B-</option>
-            <option value="AB+">AB+</option>
-            <option value="AB-">AB-</option>
-            <option value="O+">O+</option>
-            <option value="O-">O-</option>
-        </select>
+            <label for="name">Name</label>
+            <input
+                type="text"
+                id="name"
+                placeholder="Enter your name"
+                required
+            >
 
-        <label>Phone</label>
-        <input type="text" id="phone" required>
+            <label for="bloodGroup">Blood Group</label>
 
-        <label>City</label>
-        <input type="text" id="city" required>
+            <select id="bloodGroup" required>
 
-        <button type="submit">Register Donor</button>
+                <option value="">Select Blood Group</option>
 
-    </form>
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
 
-    <p id="message"></p>
+            </select>
 
+            <label for="phone">Phone</label>
+
+            <input
+                type="tel"
+                id="phone"
+                placeholder="Enter phone number"
+                required
+            >
+
+            <label for="city">City</label>
+
+            <input
+                type="text"
+                id="city"
+                placeholder="Enter city"
+                required
+            >
+
+            <button type="submit">
+                Register Donor
+            </button>
+
+        </form>
+
+        <p id="message"></p>
+
+    </main>
+
+    <script src="config.js"></script>
     <script src="script.js"></script>
 
 </body>
+
 </html>

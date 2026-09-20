@@ -7,8 +7,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
-@RequestMapping("/match")
-@CrossOrigin(origins = "*")
+@RequestMapping("/api/match")
 public class MatchingController {
 
     private final MatchingService matchingService;
@@ -18,7 +17,9 @@ public class MatchingController {
     }
 
     @GetMapping("/{bloodGroup}")
-    public List<Donor> getMatches(@PathVariable String bloodGroup) {
+    public List<Donor> getMatches(
+            @PathVariable String bloodGroup) {
+
         return matchingService.findMatchingDonors(bloodGroup);
     }
 }

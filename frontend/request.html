@@ -1,59 +1,308 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
+
 <head>
-  <meta charset="UTF-8">
-  <title>Request Blood</title>
-  <link rel="stylesheet" href="style.css">
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Request Blood</title>
+
+    <link rel="stylesheet" href="style.css">
+
 </head>
+
 <body>
-<h2>Request Blood</h2>
 
-<form id="requestForm">
-  <input type="text" id="patientName" placeholder="Patient Name" required>
-  <input type="text" id="bloodGroup" placeholder="Blood Group" required>
-  <input type="text" id="hospital" placeholder="Hospital" required>
-  <input type="text" id="city" placeholder="City" required>
+    <main class="container">
 
-  <label>Urgency Level</label>
-  <select id="urgency">
-    <option value="LOW">LOW</option>
-    <option value="MEDIUM">MEDIUM</option>
-    <option value="HIGH">HIGH - Emergency</option>
-  </select>
+        <h1>Request Blood</h1>
 
-  <button type="submit">Submit Request</button>
-</form>
+        <form id="requestForm">
 
-<div id="matches"></div>
+            <label for="patientName">
+                Patient Name
+            </label>
 
-<script>
-document.getElementById('requestForm').addEventListener('submit', async function(e){
-    e.preventDefault();
+            <input
+                type="text"
+                id="patientName"
+                placeholder="Enter patient name"
+                required
+            >
 
-    const request = {
-        patientName: document.getElementById('patientName').value,
-        bloodGroup: document.getElementById('bloodGroup').value,
-        hospital: document.getElementById('hospital').value,
-        city: document.getElementById('city').value,
-        urgency: document.getElementById('urgency').value
-    };
+            <label for="bloodGroup">
+                Blood Group
+            </label>
 
-    await fetch('https://blood-donation-platform-production-5e3d.up.railway.app/requests', {
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify(request)
-    });
+            <select id="bloodGroup" required>
 
-    const response = await fetch('https://blood-donation-platform-production-5e3d.up.railway.app/match/' + request.bloodGroup);
-    const donors = await response.json();
+                <option value="">
+                    Select Blood Group
+                </option>
 
-    let html = '<h3>Matching Donors</h3>';
-    donors.forEach(d => {
-        html += `<p>${d.name} - ${d.phone} - ${d.city}</p>`;
-    });
+                <option value="A+">A+</option>
+                <option value="A-">A-</option>
+                <option value="B+">B+</option>
+                <option value="B-">B-</option>
+                <option value="AB+">AB+</option>
+                <option value="AB-">AB-</option>
+                <option value="O+">O+</option>
+                <option value="O-">O-</option>
 
-    document.getElementById('matches').innerHTML = html;
-});
-</script>
+            </select>
+
+            <label for="hospital">
+                Hospital
+            </label>
+
+            <input
+                type="text"
+                id="hospital"
+                placeholder="Enter hospital"
+                required
+            >
+
+            <label for="city">
+                City
+            </label>
+
+            <input
+                type="text"
+                id="city"
+                placeholder="Enter city"
+                required
+            >
+
+            <label for="urgency">
+                Urgency Level
+            </label>
+
+            <select id="urgency">
+
+                <option value="LOW">
+                    LOW
+                </option>
+
+                <option value="MEDIUM">
+                    MEDIUM
+                </option>
+
+                <option value="HIGH">
+                    HIGH - Emergency
+                </option>
+
+            </select>
+
+            <button type="submit">
+                Submit Blood Request
+            </button>
+
+        </form>
+
+        <div id="matches"></div>
+
+    </main>
+
+    <script src="config.js"></script>
+
+    <script>
+
+        const requestForm =
+            document.getElementById("requestForm");
+
+        const matchesDiv =
+            document.getElementById("matches");
+
+        requestForm.addEventListener(
+            "submit",
+            async function (event) {
+
+                event.preventDefault();
+
+                matchesDiv.innerHTML =
+                    "<p>Finding matching donors...</p>";
+
+                const request = {
+
+                    patientName:
+                        document
+                            .getElementById("patientName")
+                            .value
+                            .trim(),
+
+                    bloodGroup:
+                        document
+                            .getElementById("bloodGroup")
+                            .value
+                            .trim()
+                            .toUpperCase(),
+
+                    hospital:
+                        document
+                            .getElementById("hospital")
+                            .value
+                            .trim(),
+
+                    city:
+                        document
+                            .getElementById("city")
+                            .value
+                            .trim(),
+
+                    urgency:
+                        document
+                            .getElementById("urgency")
+                            .value
+                };
+
+                try {
+
+                    /*
+                     * STEP 1
+                     * Save blood request
+                     */
+
+                    const saveResponse =
+                        await fetch(
+                            API_URL + "/api/requests",
+                            {
+                                method: "POST",
+
+                                headers: {
+                                    "Content-Type":
+                                        "application/json"
+                                },
+
+                                body:
+                                    JSON.stringify(request)
+                            }
+                        );
+
+                    if (!saveResponse.ok) {
+
+                        throw new Error(
+                            "Failed to save request. HTTP " +
+                            saveResponse.status
+                        );
+                    }
+
+                    /*
+                     * STEP 2
+                     * Find matching donors
+                     */
+
+                    const response =
+                        await fetch(
+                            API_URL +
+                            "/api/match/" +
+                            encodeURIComponent(
+                                request.bloodGroup
+                            )
+                        );
+
+                    if (!response.ok) {
+
+                        throw new Error(
+                            "Failed to find matching donors. HTTP " +
+                            response.status
+                        );
+                    }
+
+                    const donors =
+                        await response.json();
+
+                    /*
+                     * STEP 3
+                     * Display matching donors
+                     */
+
+                    let html =
+                        "<h2>Matching Donors</h2>";
+
+                    if (donors.length === 0) {
+
+                        html += `
+                            <p>
+                                No matching donors
+                                found.
+                            </p>
+                        `;
+
+                    } else {
+
+                        donors.forEach(donor => {
+
+                            html += `
+                                <div class="donor-card">
+
+                                    <h3>
+                                        ${donor.name}
+                                    </h3>
+
+                                    <p>
+                                        <strong>
+                                            Blood Group:
+                                        </strong>
+                                        ${donor.bloodGroup}
+                                    </p>
+
+                                    <p>
+                                        <strong>
+                                            Phone:
+                                        </strong>
+                                        ${donor.phone}
+                                    </p>
+
+                                    <p>
+                                        <strong>
+                                            City:
+                                        </strong>
+                                        ${donor.city}
+                                    </p>
+
+                                    <p>
+                                        <strong>
+                                            Available:
+                                        </strong>
+                                        Yes
+                                    </p>
+
+                                </div>
+                            `;
+                        });
+                    }
+
+                    matchesDiv.innerHTML = html;
+
+                    requestForm.reset();
+
+                } catch (error) {
+
+                    console.error(
+                        "Request error:",
+                        error
+                    );
+
+                    matchesDiv.innerHTML = `
+                        <p class="error">
+                            Unable to submit request.
+                        </p>
+
+                        <p class="error">
+                            ${error.message}
+                        </p>
+                    `;
+                }
+            }
+        );
+
+    </script>
+
 </body>
+
 </html>
