@@ -6,7 +6,7 @@ A full-stack Java web application that helps connect blood donors with patients 
 
 ## Technologies
 
-* Java 21
+* Java 25
 * Spring Boot 4.0.7
 * MySQL
 * HTML/CSS/JavaScript
