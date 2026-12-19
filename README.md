@@ -6,7 +6,7 @@ A full-stack Java web application that helps connect blood donors with patients 
 
 ## Technologies
 
-* Java 25
+* Java 21
 * Spring Boot 4.0.7
 * MySQL
 * HTML/CSS/JavaScript
@@ -27,19 +27,54 @@ A full-stack Java web application that helps connect blood donors with patients 
 
 ```bash
 cd backend
-mvn spring-boot:run
+./mvnw spring-boot:run
+```
+
+To start with sample donors and hospital requests on an empty database, enable the `demo` profile:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
+```
+
+Configure MySQL connection variables if your local setup differs from the defaults (`localhost:3306/blood_donation_db`, user `root`, empty password):
+
+```bash
+export MYSQLHOST=localhost
+export MYSQLPORT=3306
+export MYSQLDATABASE=blood_donation_db
+export MYSQLUSER=root
+export MYSQLPASSWORD=your_password
+export CORS_ALLOWED_ORIGINS=http://localhost:5500,http://127.0.0.1:5500
 ```
 
 ### Frontend
 
-Open `frontend/index.html` using **Live Server**.
+Open `frontend/index.html` using **Live Server** (or serve locally on port `5500`):
+
+```bash
+cd frontend
+python3 -m http.server 5500
+```
 
 ## API Endpoints
 
-* `GET /health`
-* `GET /donors`
-* `POST /donors`
-* `GET /requests`
-* `POST /requests`
-* `GET /match/{bloodGroup}`
-* `GET /dashboard`
+* `GET /api/health`
+* `GET /api/donors` (optional `?bloodGroup=`, `?city=`, `?available=`, `?eligibleOnly=`)
+* `POST /api/donors`
+* `PUT /api/donors/{id}`
+* `PATCH /api/donors/{id}/availability`
+* `POST /api/donors/{id}/donations`
+* `DELETE /api/donors/{id}`
+* `GET /api/requests` (optional `?status=`, `?urgency=`)
+* `POST /api/requests`
+* `PATCH /api/requests/{id}/fulfill-unit`
+* `PATCH /api/requests/{id}/status`
+* `DELETE /api/requests/{id}`
+* `GET /api/match/{bloodGroup}` (optional `?city=` query parameter to prioritize local compatible donors)
+* `GET /api/inventory`
+* `PATCH /api/inventory/{bloodGroup}`
+* `GET /api/dispatches` (optional `?requestId=`, `?status=`)
+* `POST /api/dispatches`
+* `PATCH /api/dispatches/{id}/status`
+* `DELETE /api/dispatches/{id}`
+* `GET /api/dashboard`

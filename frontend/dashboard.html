@@ -2,115 +2,270 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Dashboard</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overview — Blood Donation Network</title>
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <main class="container">
+    <header id="siteHeader" class="app-header" data-active="dashboard.html"></header>
 
-        <h1>Blood Donation Dashboard</h1>
-
-        <div class="dashboard">
-
-            <div class="stat-card">
-
-                <h3>
-                    Total Donors
-                </h3>
-
-                <p id="donorCount">
-                    0
-                </p>
-
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <div class="page-header">
+            <div>
+                <div class="breadcrumbs">
+                    <a href="index.html">Home</a> <span>/</span> <span>Overview</span>
+                </div>
+                <h1>Live Community Overview</h1>
+                <p id="lastUpdatedNote" class="subtitle" style="margin: 0;">See how many donors are ready, stored blood units on hand, and patients currently waiting.</p>
             </div>
-
-            <div class="stat-card">
-
-                <h3>
-                    Total Blood Requests
-                </h3>
-
-                <p id="requestCount">
-                    0
-                </p>
-
+            <div class="inline-actions">
+                <label class="inline-actions" style="font-weight: 600; cursor: pointer; font-size: 0.85rem;">
+                    <input type="checkbox" id="autoRefreshToggle" style="width: 18px; height: 18px;">
+                    Auto-refresh (30s)
+                </label>
+                <button type="button" id="refreshDashboardBtn" class="btn btn-sm btn-outline">Refresh</button>
             </div>
-
         </div>
 
-        <p id="dashboardMessage"></p>
+        <section class="stats-grid">
+            <div class="stat-card">
+                <p class="stat-label">Ready Donors</p>
+                <p id="eligibleDonorCount" class="stat-value">0</p>
+                <p id="availabilityRate" class="stat-note">of 0 total donors</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Stored Blood Units</p>
+                <p id="bankUnitsCount" class="stat-value">0</p>
+                <p id="lowStockNote" class="stat-note">0 types running low</p>
+            </div>
+            <div class="stat-card highlight">
+                <p class="stat-label">Patients Waiting</p>
+                <p id="openRequestCount" class="stat-value">0</p>
+                <p id="urgentRequestNote" class="stat-note">0 urgent needs</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Donors Contacted</p>
+                <p id="activeDispatchCount" class="stat-value">0</p>
+                <p id="donationsLoggedNote" class="stat-note">0 donations recorded</p>
+            </div>
+        </section>
 
+        <div id="dashboardMessage" class="alert" role="status" aria-live="polite"></div>
+
+        <section class="panel">
+            <div class="ring-layout">
+                <div class="ring-wrap">
+                    <svg class="ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+                        <circle cx="60" cy="60" r="48" fill="none" stroke="rgba(148,163,184,0.25)" stroke-width="12"/>
+                        <circle id="fulfillmentRingArc" cx="60" cy="60" r="48" fill="none" stroke="#e11d48" stroke-width="12"
+                                stroke-linecap="round" stroke-dasharray="301.59" stroke-dashoffset="301.59"/>
+                    </svg>
+                    <div class="ring-center">
+                        <strong id="fulfillmentPct">0%</strong>
+                        <span>Fulfilled</span>
+                    </div>
+                </div>
+                <div>
+                    <h2>Requests Fulfilled So Far</h2>
+                    <p id="fulfillmentSummary" class="subtitle" style="margin-bottom: 14px;">
+                        Loading request completion summary...
+                    </p>
+                    <div class="inline-actions">
+                        <a href="request.html" class="btn btn-sm btn-primary">See Blood Requests</a>
+                        <a href="inventory.html" class="btn btn-sm btn-outline">Check Blood Stock</a>
+                        <a href="donors.html" class="btn btn-sm btn-outline">Find a Donor</a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Donors &amp; Stock by Blood Type</h2>
+                    <p class="subtitle" style="margin: 0;">Red shows donors ready right now; gray shows total registered donors. Click any blood type to see those donors.</p>
+                </div>
+                <a href="inventory.html" class="phone-link">Update Blood Stock →</a>
+            </div>
+            <div id="inventoryGrid" class="inventory-grid"></div>
+        </section>
+
+        <div class="two-col-layout">
+            <section class="panel">
+                <div class="section-heading">
+                    <h2>Patients Currently Waiting</h2>
+                    <a href="request.html" class="phone-link">View All →</a>
+                </div>
+                <div id="openRequestsList"></div>
+            </section>
+
+            <section class="panel">
+                <div class="section-heading">
+                    <h2>Recent Donor Follow-Ups</h2>
+                    <a href="inventory.html" class="phone-link">View All →</a>
+                </div>
+                <div id="recentDispatchesList"></div>
+            </section>
+        </div>
     </main>
 
     <script src="config.js"></script>
-
+    <script src="script.js"></script>
     <script>
+        const RING_CIRCUMFERENCE = 2 * Math.PI * 48;
+        let autoRefreshTimer = null;
+
+        function renderInventoryBars(totalByGroup, eligibleByGroup, bankByGroup) {
+            const grid = document.getElementById("inventoryGrid");
+            const counts = BLOOD_GROUPS.map(group => Number((totalByGroup && totalByGroup[group]) || 0));
+            const maxCount = Math.max(1, ...counts);
+
+            const rows = BLOOD_GROUPS.map(group => {
+                const total = Number((totalByGroup && totalByGroup[group]) || 0);
+                const eligible = Number((eligibleByGroup && eligibleByGroup[group]) || 0);
+                const bankUnits = Number((bankByGroup && bankByGroup[group]) || 0);
+
+                const link = el("a", "bar-row bar-row-link");
+                link.href = "donors.html?bloodGroup=" + encodeURIComponent(group);
+
+                const header = el("div", "bar-row-header");
+                header.appendChild(el("span", "blood-badge", group));
+
+                const summaryText = eligible + " ready • " + bankUnits + " stored";
+                const countLabel = el("span", "", summaryText);
+                if (eligible === 0 && bankUnits === 0) {
+                    countLabel.appendChild(document.createTextNode(" "));
+                    countLabel.appendChild(createBadge("Needs Donors", "danger"));
+                }
+                header.appendChild(countLabel);
+                link.appendChild(header);
+
+                const track = el("div", "bar-track");
+                const totalFill = el("div", "bar-fill-total");
+                totalFill.style.width = ((total / maxCount) * 100) + "%";
+
+                const eligibleFill = el("div", "bar-fill-available");
+                eligibleFill.style.width = total > 0 ? ((eligible / total) * 100) + "%" : "0%";
+
+                totalFill.appendChild(eligibleFill);
+                track.appendChild(totalFill);
+                link.appendChild(track);
+
+                return link;
+            });
+
+            grid.replaceChildren(...rows);
+        }
+
+        function updateFulfillmentRing(fulfilled, total) {
+            const pct = total > 0 ? Math.round((fulfilled / total) * 100) : 0;
+            const offset = RING_CIRCUMFERENCE * (1 - pct / 100);
+            const arc = document.getElementById("fulfillmentRingArc");
+            arc.style.strokeDashoffset = String(offset);
+            arc.style.stroke = pct >= 70 ? "#16a34a" : "#e11d48";
+            document.getElementById("fulfillmentPct").textContent = pct + "%";
+            document.getElementById("fulfillmentSummary").textContent =
+                fulfilled + " of " + total + " total blood requests have been fulfilled.";
+        }
 
         async function loadDashboard() {
+            const message = document.getElementById("dashboardMessage");
+            const openRequestsList = document.getElementById("openRequestsList");
+            const recentDispatchesList = document.getElementById("recentDispatchesList");
 
-            const message =
-                document.getElementById(
-                    "dashboardMessage"
-                );
+            if (!openRequestsList.childElementCount) {
+                openRequestsList.replaceChildren(createSkeletonGrid(2));
+                recentDispatchesList.replaceChildren(createSkeletonGrid(2));
+            }
 
             try {
+                const [data, openRequests, dispatches] = await Promise.all([
+                    apiRequest("/api/dashboard"),
+                    apiRequest("/api/requests?status=OPEN"),
+                    apiRequest("/api/dispatches")
+                ]);
 
-                const response =
-                    await fetch(
-                        API_URL + "/api/dashboard"
-                    );
+                const totalDonors = Number(data.totalDonors || 0);
+                const eligibleDonors = Number(data.eligibleAvailableDonors || 0);
+                const donationsLogged = Number(data.totalDonationsLogged || 0);
+                const totalRequests = Number(data.totalRequests || 0);
+                const openCount = Number(data.openRequests || 0);
+                const fulfilledCount = Number(data.fulfilledRequests || 0);
+                const urgentCount = Number(data.urgentOpenRequests || 0);
+                const unitsRemaining = Number(data.openUnitsRemaining || 0);
+                const totalBankUnits = Number(data.totalBankUnits || 0);
+                const lowStockGroups = Number(data.lowStockGroups || 0);
+                const activeDispatches = Number(data.activeDispatches || 0);
 
-                if (!response.ok) {
+                document.getElementById("eligibleDonorCount").textContent = eligibleDonors;
+                const pct = totalDonors > 0 ? Math.round((eligibleDonors / totalDonors) * 100) : 0;
+                document.getElementById("availabilityRate").textContent =
+                    pct + "% of " + totalDonors + " registered";
 
-                    throw new Error(
-                        "Server returned HTTP " +
-                        response.status
-                    );
-                }
+                document.getElementById("bankUnitsCount").textContent = totalBankUnits;
+                document.getElementById("lowStockNote").textContent =
+                    lowStockGroups + " blood types below limit";
 
-                const data =
-                    await response.json();
+                document.getElementById("openRequestCount").textContent = openCount;
+                document.getElementById("urgentRequestNote").textContent =
+                    urgentCount + " urgent • " + unitsRemaining + " units left";
 
-                document
-                    .getElementById("donorCount")
-                    .textContent =
-                    data.totalDonors;
+                document.getElementById("activeDispatchCount").textContent = activeDispatches;
+                document.getElementById("donationsLoggedNote").textContent =
+                    donationsLogged + " donations recorded";
 
-                document
-                    .getElementById("requestCount")
-                    .textContent =
-                    data.totalRequests;
-
-                message.textContent = "";
-
-            } catch (error) {
-
-                console.error(
-                    "Dashboard error:",
-                    error
+                updateFulfillmentRing(fulfilledCount, totalRequests);
+                renderInventoryBars(
+                    data.donorsByBloodGroup,
+                    data.eligibleDonorsByBloodGroup,
+                    data.bankUnitsByBloodGroup
+                );
+                renderRequestCards(openRequestsList, openRequests, "No patients are currently waiting for blood.", {
+                    onFindMatches: (req) => {
+                        const params = new URLSearchParams({
+                            bloodGroup: req.bloodGroup || "",
+                            city: req.city || ""
+                        });
+                        window.location.href = "request.html?" + params.toString();
+                    }
+                });
+                renderDispatchCards(
+                    recentDispatchesList,
+                    (dispatches || []).slice(0, 4),
+                    "No donor follow-ups logged yet.",
+                    {}
                 );
 
-                message.textContent =
-                    "Unable to load dashboard.";
+                document.getElementById("lastUpdatedNote").textContent =
+                    "Updated at " + new Date().toLocaleTimeString();
 
-                message.className = "error";
+                message.textContent = "";
+                message.className = "alert";
+            } catch (error) {
+                console.error("Dashboard error:", error);
+                message.textContent = error.message || "Unable to load overview.";
+                message.className = "alert error";
             }
         }
 
-        loadDashboard();
+        document.getElementById("refreshDashboardBtn").addEventListener("click", loadDashboard);
+        document.getElementById("autoRefreshToggle").addEventListener("change", function (event) {
+            if (autoRefreshTimer) {
+                window.clearInterval(autoRefreshTimer);
+                autoRefreshTimer = null;
+            }
+            if (event.target.checked) {
+                autoRefreshTimer = window.setInterval(loadDashboard, 30000);
+                showToast("Auto-refresh turned on (every 30 seconds).", "info");
+            } else {
+                showToast("Auto-refresh turned off.", "info");
+            }
+        });
 
+        loadDashboard();
     </script>
 
 </body>

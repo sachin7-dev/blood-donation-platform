@@ -4,77 +4,342 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <title>Blood Donation Network</title>
-
+    <title>Blood Donation Network — Find Donors or Donate Blood</title>
     <link rel="stylesheet" href="style.css">
 </head>
 
 <body>
 
-    <main class="container">
+    <header id="siteHeader" class="app-header" data-active="index.html"></header>
 
-        <h1>Blood Donation Network</h1>
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <section class="hero">
+            <div class="hero-grid">
+                <div>
+                    <span class="hero-eyebrow">Free Community Blood Support</span>
+                    <h1>Find Compatible Blood Donors or Volunteer Today</h1>
+                    <p class="subtitle">
+                        Helping patients, families, and local hospitals connect quickly with safe, compatible blood donors nearby.
+                    </p>
+                    <div class="hero-highlights">
+                        <span class="hero-pill">Safe Blood-Type Matching</span>
+                        <span class="hero-pill">56-Day Donor Rest Protection</span>
+                        <span class="hero-pill">Local City Priority</span>
+                    </div>
+                    <div class="hero-actions">
+                        <a href="request.html" class="btn btn-primary">I Need Blood Urgently</a>
+                        <a href="donor.html" class="btn btn-secondary">I Want to Donate Blood</a>
+                        <a href="donors.html" class="btn btn-secondary">Find a Donor</a>
+                    </div>
+                </div>
+                <div class="hero-telemetry" aria-label="Live community snapshot">
+                    <div class="telemetry-header">
+                        <span>Community Readiness</span>
+                        <span>Live</span>
+                    </div>
+                    <svg class="pulse-svg" viewBox="0 0 260 60" fill="none" aria-hidden="true">
+                        <path class="pulse-path" d="M2 34 H56 L72 34 L82 14 L94 50 L106 8 L118 46 L128 34 H192 L206 20 L216 42 L226 34 H258"
+                              stroke="#fb7185" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div class="telemetry-metrics">
+                        <div class="telemetry-item">
+                            <span>Stored Units</span>
+                            <strong id="heroBankUnits">—</strong>
+                        </div>
+                        <div class="telemetry-item">
+                            <span>Donors Contacted</span>
+                            <strong id="heroActiveDispatches">—</strong>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
 
-        <h2>Donor Registration</h2>
+        <section class="workflow-grid" aria-label="How this website helps">
+            <article class="workflow-card">
+                <span class="step-number">1</span>
+                <h3>Volunteers Sign Up</h3>
+                <p class="subtitle" style="margin: 0;">Anyone healthy can share their blood group, city, and phone number in under a minute.</p>
+            </article>
+            <article class="workflow-card">
+                <span class="step-number">2</span>
+                <h3>Families Post a Need</h3>
+                <p class="subtitle" style="margin: 0;">Enter the patient's blood type, hospital, and city to immediately see compatible donors nearby.</p>
+            </article>
+            <article class="workflow-card">
+                <span class="step-number">3</span>
+                <h3>Safe, Guided Follow-Up</h3>
+                <p class="subtitle" style="margin: 0;">We automatically protect donors who gave recently with a 56-day rest period before matching again.</p>
+            </article>
+        </section>
 
-        <form id="donorForm">
+        <section class="stats-grid" aria-label="Live community numbers">
+            <div class="stat-card">
+                <p class="stat-label">Ready Donors</p>
+                <p id="homeEligibleDonors" class="stat-value">—</p>
+                <p id="homeTotalDonorsNote" class="stat-note">Total registered</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Patients Waiting</p>
+                <p id="homeOpenRequests" class="stat-value">—</p>
+                <p id="homeUnitsRemainingNote" class="stat-note">Units needed</p>
+            </div>
+            <div class="stat-card highlight">
+                <p class="stat-label">Urgent Needs</p>
+                <p id="homeUrgentRequests" class="stat-value">—</p>
+                <p id="homeUrgentNote" class="stat-note">Needs immediate help</p>
+            </div>
+            <div class="stat-card">
+                <p class="stat-label">Donations Recorded</p>
+                <p id="homeTotalDonations" class="stat-value">—</p>
+                <p class="stat-note">Lives supported</p>
+            </div>
+        </section>
 
-            <label for="name">Name</label>
-            <input
-                type="text"
-                id="name"
-                placeholder="Enter your name"
-                required
-            >
+        <section class="panel">
+            <div class="section-heading">
+                <div>
+                    <h2>Simple Blood Type Helper</h2>
+                    <p class="subtitle" style="margin: 0;">Not sure which donors can help? Choose a blood type below to see who can safely give and receive.</p>
+                </div>
+                <a id="filterDirectoryLink" href="donors.html" class="btn btn-sm btn-outline">See All Donors →</a>
+            </div>
 
-            <label for="bloodGroup">Blood Group</label>
+            <form id="quickMatchForm" class="filter-bar" style="grid-template-columns: 1fr 1fr auto auto;">
+                <div class="form-group">
+                    <label for="quickBloodGroup">Patient or Donor Blood Type</label>
+                    <select id="quickBloodGroup">
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="quickCity">City (optional)</label>
+                    <input type="text" id="quickCity" placeholder="e.g. Seattle">
+                </div>
+                <button type="submit" class="btn btn-primary">Search Nearby Donors</button>
+                <a id="openRequestWithPrefill" href="request.html" class="btn btn-secondary">Request This Blood Type</a>
+            </form>
 
-            <select id="bloodGroup" required>
+            <p id="compatPlainSummary" style="margin: 4px 0 12px; font-weight: 600;"></p>
 
-                <option value="">Select Blood Group</option>
+            <div class="compat-explorer">
+                <div>
+                    <strong>Can Safely Receive From:</strong>
+                    <div id="compatChips" class="compat-chips"></div>
+                </div>
+                <div>
+                    <strong>Can Safely Donate To:</strong>
+                    <div id="recipientChips" class="compat-chips"></div>
+                </div>
+            </div>
 
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
+            <div id="quickMatchResults" style="margin-top: 18px;"></div>
+        </section>
 
-            </select>
+        <section class="panel">
+            <h2>Blood Type Compatibility &amp; Available Donors</h2>
+            <p class="subtitle">Tap any blood type card below to check which donor types match and how many ready donors are currently available.</p>
+            <div id="compatMatrix" class="compat-grid"></div>
+        </section>
 
-            <label for="phone">Phone</label>
+        <section class="panel" aria-label="Common questions">
+            <h2>Common Questions</h2>
+            <p class="subtitle">Plain answers for first-time donors and families looking for help.</p>
+            <div class="faq-list">
+                <details class="faq-item">
+                    <summary>Who can sign up to donate blood?</summary>
+                    <p>Generally, healthy adults who meet local age and weight guidelines can volunteer. When you arrive at a hospital or blood bank, medical staff always perform a quick health check before donation.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>Why is there a 56-day wait after donating?</summary>
+                    <p>Your body needs about 8 weeks (56 days) to safely replenish red blood cells. If you log a donation or enter your last donation date, this site pauses your profile from urgent matching until you are ready again.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>What if I can't find an exact blood type match?</summary>
+                    <p>Many patients can safely receive blood from compatible types (for example, O- red cells are compatible with everyone). Our search automatically includes all safe compatible types and puts donors in your city first.</p>
+                </details>
+                <details class="faq-item">
+                    <summary>What happens after I submit an urgent blood request?</summary>
+                    <p>Your request is saved in the active needs list and immediately shows matching ready donors with phone numbers you or hospital coordinators can call right away.</p>
+                </details>
+            </div>
+        </section>
 
-            <input
-                type="tel"
-                id="phone"
-                placeholder="Enter phone number"
-                required
-            >
-
-            <label for="city">City</label>
-
-            <input
-                type="text"
-                id="city"
-                placeholder="Enter city"
-                required
-            >
-
-            <button type="submit">
-                Register Donor
-            </button>
-
-        </form>
-
-        <p id="message"></p>
-
+        <section class="nav-cards" aria-label="All sections">
+            <a href="donor.html" class="nav-card">
+                <h2>Donate Blood</h2>
+                <p>Register as a volunteer donor in under a minute and set when you are available.</p>
+            </a>
+            <a href="donors.html" class="nav-card">
+                <h2>Find a Donor</h2>
+                <p>Search donors by blood type or city, view cards or a table, and update your details anytime.</p>
+            </a>
+            <a href="request.html" class="nav-card">
+                <h2>Need Blood</h2>
+                <p>Post an urgent request for a patient, find compatible nearby donors, and print a summary.</p>
+            </a>
+            <a href="inventory.html" class="nav-card">
+                <h2>Blood Stock</h2>
+                <p>Check stored blood units at the bank and follow up on contacted donors.</p>
+            </a>
+            <a href="dashboard.html" class="nav-card">
+                <h2>Network Overview</h2>
+                <p>See live counts of ready donors, fulfilled requests, and where blood stock is running low.</p>
+            </a>
+            <a href="request.html?bloodGroup=O-" class="nav-card">
+                <h2>Universal Donor Help (O-)</h2>
+                <p>Quickly look up O- emergency donors when every second counts.</p>
+            </a>
+        </section>
     </main>
 
     <script src="config.js"></script>
     <script src="script.js"></script>
+    <script>
+        const quickBloodGroup = document.getElementById("quickBloodGroup");
+        const quickCityInput = document.getElementById("quickCity");
+        const compatChips = document.getElementById("compatChips");
+        const recipientChips = document.getElementById("recipientChips");
+        const compatPlainSummary = document.getElementById("compatPlainSummary");
+        const quickMatchResults = document.getElementById("quickMatchResults");
+        const openRequestLink = document.getElementById("openRequestWithPrefill");
+        const filterDirectoryLink = document.getElementById("filterDirectoryLink");
+        const compatMatrix = document.getElementById("compatMatrix");
+
+        let eligibleByGroup = {};
+
+        function syncQuickLinks() {
+            const group = quickBloodGroup.value;
+            const params = new URLSearchParams();
+            params.set("bloodGroup", group);
+            if (quickCityInput.value.trim()) {
+                params.set("city", quickCityInput.value.trim());
+            }
+            openRequestLink.href = "request.html?" + params.toString();
+            filterDirectoryLink.href = "donors.html?bloodGroup=" + encodeURIComponent(group);
+        }
+
+        function renderCompatibilityMatrix() {
+            const selected = quickBloodGroup.value;
+            const cards = BLOOD_GROUPS.map(group => {
+                const compatible = COMPATIBILITY_MAP[group] || [];
+                const eligiblePoolCount = compatible.reduce(
+                    (sum, donorType) => sum + Number(eligibleByGroup[donorType] || 0),
+                    0
+                );
+
+                const card = el("div", "compat-card" + (group === selected ? " selected" : ""));
+                card.style.cursor = "pointer";
+                card.tabIndex = 0;
+                card.setAttribute("role", "button");
+                card.setAttribute("aria-pressed", String(group === selected));
+                const selectGroup = () => {
+                    quickBloodGroup.value = group;
+                    updateCompatibilityViews();
+                };
+                card.addEventListener("click", selectGroup);
+                card.addEventListener("keydown", event => {
+                    if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        selectGroup();
+                    }
+                });
+
+                const header = el("div", "compat-card-header");
+                header.appendChild(el("span", "blood-badge", group));
+                header.appendChild(
+                    createBadge(
+                        eligiblePoolCount + " ready",
+                        eligiblePoolCount > 0 ? "success" : "danger"
+                    )
+                );
+                card.appendChild(header);
+
+                card.appendChild(
+                    el("div", "compat-card-meta", "Accepts: " + compatible.join(", "))
+                );
+                return card;
+            });
+
+            compatMatrix.replaceChildren(...cards);
+        }
+
+        function updateCompatibilityViews() {
+            const group = quickBloodGroup.value;
+            const donors = COMPATIBILITY_MAP[group] || [];
+            const recipients = COMPATIBLE_RECIPIENTS_MAP[group] || [];
+
+            compatPlainSummary.textContent =
+                "A patient with " + group + " blood can safely receive from " + donors.join(", ") + " donors.";
+
+            compatChips.replaceChildren(
+                ...donors.map(item => createBadge(item, item === group ? "danger" : "info"))
+            );
+            recipientChips.replaceChildren(
+                ...recipients.map(item => createBadge(item, item === group ? "success" : "muted"))
+            );
+
+            syncQuickLinks();
+            renderCompatibilityMatrix();
+        }
+
+        async function loadHomeSnapshot() {
+            try {
+                const data = await apiRequest("/api/dashboard");
+                document.getElementById("homeEligibleDonors").textContent = data.eligibleAvailableDonors ?? 0;
+                document.getElementById("homeTotalDonorsNote").textContent =
+                    "of " + (data.totalDonors ?? 0) + " registered";
+                document.getElementById("homeOpenRequests").textContent = data.openRequests ?? 0;
+                document.getElementById("homeUnitsRemainingNote").textContent =
+                    (data.openUnitsRemaining ?? 0) + " units still needed";
+                document.getElementById("homeUrgentRequests").textContent = data.urgentOpenRequests ?? 0;
+                document.getElementById("homeTotalDonations").textContent = data.totalDonationsLogged ?? 0;
+                document.getElementById("heroBankUnits").textContent = data.totalBankUnits ?? 0;
+                document.getElementById("heroActiveDispatches").textContent = data.activeDispatches ?? 0;
+                eligibleByGroup = data.eligibleDonorsByBloodGroup || {};
+                renderCompatibilityMatrix();
+            } catch (error) {
+                console.error("Failed to load home snapshot:", error);
+            }
+        }
+
+        quickBloodGroup.addEventListener("change", updateCompatibilityViews);
+        quickCityInput.addEventListener("input", syncQuickLinks);
+
+        document.getElementById("quickMatchForm").addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const group = quickBloodGroup.value;
+            const city = quickCityInput.value.trim();
+
+            quickMatchResults.replaceChildren(createSkeletonGrid(3));
+
+            try {
+                const query = city ? "?city=" + encodeURIComponent(city) : "";
+                const donors = await apiRequest("/api/match/" + encodeURIComponent(group) + query);
+                renderDonorCards(
+                    quickMatchResults,
+                    donors,
+                    "No ready donors found right now for " + group + ". Try posting an urgent request so new volunteers can see it.",
+                    "Ready Compatible Donors (" + donors.length + ")",
+                    { matchCity: city, matchBloodGroup: group }
+                );
+            } catch (error) {
+                quickMatchResults.replaceChildren(
+                    createTextParagraph(error.message || "Unable to search donors right now.", "alert error")
+                );
+            }
+        });
+
+        updateCompatibilityViews();
+        loadHomeSnapshot();
+    </script>
 
 </body>
 

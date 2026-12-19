@@ -2,149 +2,417 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Registered Donors</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find a Donor — Blood Donation Network</title>
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <main class="container">
+    <header id="siteHeader" class="app-header" data-active="donors.html"></header>
 
-        <h1>Registered Donors</h1>
-
-        <div class="search-box">
-
-            <input
-                type="text"
-                id="search"
-                placeholder="Search blood group, e.g. O+"
-            >
-
-            <button onclick="loadDonors()">
-                Search
-            </button>
-
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <div class="page-header">
+            <div>
+                <div class="breadcrumbs">
+                    <a href="index.html">Home</a> <span>/</span> <span>Find a Donor</span>
+                </div>
+                <h1>Find a Registered Donor</h1>
+                <p class="subtitle" style="margin: 0;">Search by blood type or city, view contact numbers, and update donor availability anytime.</p>
+            </div>
+            <div class="inline-actions">
+                <button type="button" id="exportDonorsCsvBtn" class="btn btn-sm btn-outline">Download List (CSV)</button>
+                <a href="donor.html" class="btn btn-sm btn-primary">+ Sign Up as Donor</a>
+            </div>
         </div>
 
-        <div id="donorList">
-            Loading...
-        </div>
+        <section class="container">
+            <div id="bloodQuickPills" class="pill-tabs" style="margin-bottom: 16px;" role="tablist" aria-label="Quick blood type filter"></div>
 
+            <form id="filterForm" class="filter-bar">
+                <div class="form-group">
+                    <label for="searchQuery">Search by Name or City</label>
+                    <input type="text" id="searchQuery" placeholder="e.g. Seattle or Priya">
+                </div>
+
+                <div class="form-group">
+                    <label for="bloodGroupFilter">Blood Type</label>
+                    <select id="bloodGroupFilter">
+                        <option value="">All Blood Types</option>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="availabilityFilter">Status</label>
+                    <select id="availabilityFilter">
+                        <option value="">Everyone</option>
+                        <option value="true">Available Now</option>
+                        <option value="false">Currently Away</option>
+                    </select>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Search</button>
+                <button type="button" id="clearFiltersBtn" class="btn btn-secondary">Clear</button>
+            </form>
+
+            <div class="toolbar-row">
+                <span id="resultsCount" style="color: var(--muted); font-size: 0.9rem;">Looking up donors...</span>
+                <div class="inline-actions">
+                    <label class="inline-actions" style="font-weight: 600; cursor: pointer; font-size: 0.88rem;">
+                        <input type="checkbox" id="eligibleOnlyFilter" style="width: 18px; height: 18px;">
+                        Only show donors ready now (past 56-day rest)
+                    </label>
+                    <div class="pill-tabs" role="group" aria-label="Layout view">
+                        <button type="button" id="viewCardsBtn" class="pill-tab active">Cards</button>
+                        <button type="button" id="viewTableBtn" class="pill-tab">Table</button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="donorActionMessage" class="alert" role="status" aria-live="polite"></div>
+            <div id="donorList"></div>
+        </section>
     </main>
 
-    <script src="config.js"></script>
+    <div id="editDonorBackdrop" class="modal-backdrop" hidden>
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="editDonorTitle">
+            <div class="modal-header">
+                <h2 id="editDonorTitle">Update Donor Details</h2>
+                <button type="button" id="closeEditModalBtn" class="btn btn-sm btn-outline">Close</button>
+            </div>
 
+            <form id="editDonorForm" class="form-grid">
+                <input type="hidden" id="editDonorId">
+                <div class="form-group full-width">
+                    <label for="editName">Full Name</label>
+                    <input type="text" id="editName" required>
+                </div>
+                <div class="form-group">
+                    <label for="editBloodGroup">Blood Type</label>
+                    <select id="editBloodGroup" required>
+                        <option value="A+">A+</option>
+                        <option value="A-">A-</option>
+                        <option value="B+">B+</option>
+                        <option value="B-">B-</option>
+                        <option value="AB+">AB+</option>
+                        <option value="AB-">AB-</option>
+                        <option value="O+">O+</option>
+                        <option value="O-">O-</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="editPhone">Phone Number</label>
+                    <input type="tel" id="editPhone" required>
+                </div>
+                <div class="form-group">
+                    <label for="editCity">City or Town</label>
+                    <input type="text" id="editCity" required>
+                </div>
+                <div class="form-group">
+                    <label for="editLastDonationDate">Last Donation Date</label>
+                    <input type="date" id="editLastDonationDate">
+                </div>
+                <div class="form-group full-width">
+                    <div class="checkbox-row">
+                        <input type="checkbox" id="editAvailable">
+                        <label for="editAvailable">Available to help when needed</label>
+                    </div>
+                </div>
+                <div class="form-group full-width">
+                    <button type="submit">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
     <script>
+        const donorList = document.getElementById("donorList");
+        const resultsCount = document.getElementById("resultsCount");
+        const donorActionMessage = document.getElementById("donorActionMessage");
+        const searchQueryInput = document.getElementById("searchQuery");
+        const bloodGroupFilter = document.getElementById("bloodGroupFilter");
+        const availabilityFilter = document.getElementById("availabilityFilter");
+        const eligibleOnlyFilter = document.getElementById("eligibleOnlyFilter");
+        const bloodQuickPills = document.getElementById("bloodQuickPills");
+        const viewCardsBtn = document.getElementById("viewCardsBtn");
+        const viewTableBtn = document.getElementById("viewTableBtn");
+
+        const editBackdrop = document.getElementById("editDonorBackdrop");
+        const editForm = document.getElementById("editDonorForm");
+        const editLastDonationInput = document.getElementById("editLastDonationDate");
+        editLastDonationInput.max = new Date().toISOString().split("T")[0];
+
+        let allDonors = [];
+        let currentlyFiltered = [];
+        let currentViewMode = "cards";
+
+        function setDonorFeedback(text, variant) {
+            donorActionMessage.textContent = text;
+            donorActionMessage.className = text ? "alert " + variant : "alert";
+        }
+
+        function renderBloodQuickPills() {
+            const active = bloodGroupFilter.value;
+            const choices = [{ value: "", label: "All Types" }].concat(
+                BLOOD_GROUPS.map(g => ({ value: g, label: g }))
+            );
+
+            bloodQuickPills.replaceChildren(
+                ...choices.map(choice => {
+                    const btn = el(
+                        "button",
+                        "pill-tab" + (active === choice.value ? " active" : ""),
+                        choice.label
+                    );
+                    btn.type = "button";
+                    btn.addEventListener("click", () => {
+                        bloodGroupFilter.value = choice.value;
+                        applyClientFilters();
+                    });
+                    return btn;
+                })
+            );
+        }
+
+        function openEditModal(donor) {
+            document.getElementById("editDonorId").value = donor.id;
+            document.getElementById("editName").value = donor.name || "";
+            document.getElementById("editBloodGroup").value = donor.bloodGroup || "O+";
+            document.getElementById("editPhone").value = donor.phone || "";
+            document.getElementById("editCity").value = donor.city || "";
+            editLastDonationInput.value = donor.lastDonationDate || "";
+            document.getElementById("editAvailable").checked = Boolean(donor.available);
+            editBackdrop.hidden = false;
+            document.getElementById("editName").focus();
+        }
+
+        function closeEditModal() {
+            editBackdrop.hidden = true;
+        }
+
+        function applyClientFilters() {
+            renderBloodQuickPills();
+            const query = searchQueryInput.value.trim().toLowerCase();
+            const bloodGroup = bloodGroupFilter.value;
+            const availability = availabilityFilter.value;
+            const eligibleOnly = eligibleOnlyFilter.checked;
+
+            currentlyFiltered = allDonors.filter(donor => {
+                if (bloodGroup && (donor.bloodGroup || "").toUpperCase() !== bloodGroup) {
+                    return false;
+                }
+                if (availability === "true" && !donor.available) {
+                    return false;
+                }
+                if (availability === "false" && donor.available) {
+                    return false;
+                }
+                if (eligibleOnly && donor.eligibleToDonate === false) {
+                    return false;
+                }
+                if (query) {
+                    const nameMatch = (donor.name || "").toLowerCase().includes(query);
+                    const cityMatch = (donor.city || "").toLowerCase().includes(query);
+                    if (!nameMatch && !cityMatch) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            resultsCount.textContent = "Showing " + currentlyFiltered.length + " of " + allDonors.length + " donors";
+
+            renderDonorCards(donorList, currentlyFiltered, "No donors match your search yet. Try clearing filters or registering a new volunteer.", null, {
+                viewMode: currentViewMode,
+                onToggleAvailability: async (donor, button) => {
+                    button.disabled = true;
+                    try {
+                        const updated = await apiRequest(
+                            "/api/donors/" + donor.id + "/availability",
+                            {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ available: !donor.available })
+                            }
+                        );
+                        allDonors = allDonors.map(item => item.id === updated.id ? updated : item);
+                        const msg = updated.name + " is now marked as " + (updated.available ? "available" : "away") + ".";
+                        setDonorFeedback(msg, "success");
+                        showToast(msg, "success");
+                        applyClientFilters();
+                    } catch (error) {
+                        button.disabled = false;
+                        setDonorFeedback(error.message || "Unable to update availability.", "error");
+                    }
+                },
+                onRecordDonation: async (donor, button) => {
+                    if (!window.confirm("Record a blood donation today for " + donor.name + "? This starts a 56-day safety rest period.")) {
+                        return;
+                    }
+                    button.disabled = true;
+                    try {
+                        const updated = await apiRequest(
+                            "/api/donors/" + donor.id + "/donations",
+                            { method: "POST" }
+                        );
+                        allDonors = allDonors.map(item => item.id === updated.id ? updated : item);
+                        const msg = "Recorded donation for " + updated.name + " (56-day rest period started).";
+                        setDonorFeedback(msg, "success");
+                        showToast(msg, "success");
+                        applyClientFilters();
+                    } catch (error) {
+                        button.disabled = false;
+                        setDonorFeedback(error.message || "Unable to record donation.", "error");
+                    }
+                },
+                onEdit: openEditModal,
+                onDelete: async (donor, button) => {
+                    if (!window.confirm("Remove " + donor.name + " from the donor list?")) {
+                        return;
+                    }
+                    button.disabled = true;
+                    try {
+                        await apiRequest("/api/donors/" + donor.id, { method: "DELETE" });
+                        allDonors = allDonors.filter(item => item.id !== donor.id);
+                        setDonorFeedback("Removed " + donor.name + " from the directory.", "success");
+                        showToast("Removed " + donor.name, "info");
+                        applyClientFilters();
+                    } catch (error) {
+                        button.disabled = false;
+                        setDonorFeedback(error.message || "Unable to remove donor.", "error");
+                    }
+                }
+            });
+        }
 
         async function loadDonors() {
-
-            const donorList =
-                document.getElementById("donorList");
-
-            donorList.innerHTML =
-                "<p>Loading donors...</p>";
-
+            donorList.replaceChildren(createSkeletonGrid(6));
             try {
-
-                const response = await fetch(
-                    API_URL + "/api/donors"
-                );
-
-                if (!response.ok) {
-
-                    throw new Error(
-                        "Server returned HTTP " +
-                        response.status
-                    );
-                }
-
-                let donors = await response.json();
-
-                const search =
-                    document
-                        .getElementById("search")
-                        .value
-                        .trim()
-                        .toUpperCase();
-
-                if (search) {
-
-                    donors = donors.filter(
-                        donor =>
-                            donor.bloodGroup
-                                .toUpperCase() === search
-                    );
-                }
-
-                if (donors.length === 0) {
-
-                    donorList.innerHTML =
-                        "<p>No donors found.</p>";
-
-                    return;
-                }
-
-                let html = "";
-
-                donors.forEach(donor => {
-
-                    html += `
-                        <div class="donor-card">
-
-                            <h3>${donor.name}</h3>
-
-                            <p>
-                                <strong>Blood Group:</strong>
-                                ${donor.bloodGroup}
-                            </p>
-
-                            <p>
-                                <strong>Phone:</strong>
-                                ${donor.phone}
-                            </p>
-
-                            <p>
-                                <strong>City:</strong>
-                                ${donor.city}
-                            </p>
-
-                            <p>
-                                <strong>Available:</strong>
-                                ${donor.available ? "Yes" : "No"}
-                            </p>
-
-                        </div>
-                    `;
-                });
-
-                donorList.innerHTML = html;
-
+                allDonors = await apiRequest("/api/donors");
+                applyClientFilters();
             } catch (error) {
-
-                console.error(
-                    "Loading donors failed:",
-                    error
+                console.error("Loading donors failed:", error);
+                resultsCount.textContent = "Could not load donors";
+                donorList.replaceChildren(
+                    createTextParagraph(error.message || "Unable to load donors.", "alert error")
                 );
-
-                donorList.innerHTML =
-                    `<p class="error">
-                        Unable to load donors.
-                    </p>`;
             }
         }
 
-        loadDonors();
+        viewCardsBtn.addEventListener("click", () => {
+            currentViewMode = "cards";
+            viewCardsBtn.classList.add("active");
+            viewTableBtn.classList.remove("active");
+            applyClientFilters();
+        });
 
+        viewTableBtn.addEventListener("click", () => {
+            currentViewMode = "table";
+            viewTableBtn.classList.add("active");
+            viewCardsBtn.classList.remove("active");
+            applyClientFilters();
+        });
+
+        editForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+            const id = document.getElementById("editDonorId").value;
+            const payload = {
+                name: document.getElementById("editName").value.trim(),
+                bloodGroup: document.getElementById("editBloodGroup").value,
+                phone: document.getElementById("editPhone").value.trim(),
+                city: document.getElementById("editCity").value.trim(),
+                available: document.getElementById("editAvailable").checked,
+                lastDonationDate: editLastDonationInput.value || null
+            };
+
+            try {
+                const updated = await apiRequest("/api/donors/" + id, {
+                    method: "PUT",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                allDonors = allDonors.map(item => item.id === updated.id ? updated : item);
+                closeEditModal();
+                setDonorFeedback("Saved changes for " + updated.name + ".", "success");
+                showToast("Saved changes for " + updated.name, "success");
+                applyClientFilters();
+            } catch (error) {
+                showToast(error.message || "Unable to save donor details.", "error");
+            }
+        });
+
+        document.getElementById("closeEditModalBtn").addEventListener("click", closeEditModal);
+        editBackdrop.addEventListener("click", function (event) {
+            if (event.target === editBackdrop) {
+                closeEditModal();
+            }
+        });
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !editBackdrop.hidden) {
+                closeEditModal();
+            }
+        });
+
+        document.getElementById("filterForm").addEventListener("submit", function (event) {
+            event.preventDefault();
+            applyClientFilters();
+        });
+
+        searchQueryInput.addEventListener("input", applyClientFilters);
+        bloodGroupFilter.addEventListener("change", applyClientFilters);
+        availabilityFilter.addEventListener("change", applyClientFilters);
+        eligibleOnlyFilter.addEventListener("change", applyClientFilters);
+
+        document.getElementById("clearFiltersBtn").addEventListener("click", function () {
+            searchQueryInput.value = "";
+            bloodGroupFilter.value = "";
+            availabilityFilter.value = "";
+            eligibleOnlyFilter.checked = false;
+            setDonorFeedback("", "");
+            applyClientFilters();
+        });
+
+        document.getElementById("exportDonorsCsvBtn").addEventListener("click", function () {
+            if (currentlyFiltered.length === 0) {
+                showToast("No donors to download.", "info");
+                return;
+            }
+            exportCsv(
+                "donors.csv",
+                ["ID", "Name", "Blood Group", "Phone", "City", "Available", "Ready Now", "Donations", "Last Donation"],
+                currentlyFiltered.map(d => [
+                    d.id,
+                    d.name,
+                    d.bloodGroup,
+                    d.phone,
+                    d.city,
+                    d.available ? "Yes" : "No",
+                    d.eligibleToDonate === false ? "Rest (" + d.daysUntilEligible + "d)" : "Yes",
+                    d.donationCount || 0,
+                    d.lastDonationDate || ""
+                ])
+            );
+            showToast("Downloaded " + currentlyFiltered.length + " donors.", "success");
+        });
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const presetGroup = (urlParams.get("bloodGroup") || "").trim().toUpperCase();
+        if (BLOOD_GROUPS.includes(presetGroup)) {
+            bloodGroupFilter.value = presetGroup;
+        }
+
+        loadDonors();
     </script>
 
 </body>

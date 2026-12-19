@@ -18,8 +18,9 @@ public class MatchingController {
 
     @GetMapping("/{bloodGroup}")
     public List<Donor> getMatches(
-            @PathVariable String bloodGroup) {
+            @PathVariable String bloodGroup,
+            @RequestParam(required = false) String city) {
 
-        return matchingService.findMatchingDonors(bloodGroup);
+        return matchingService.findMatchingDonors(bloodGroup, city);
     }
 }

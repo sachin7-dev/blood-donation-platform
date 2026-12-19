@@ -2,6 +2,8 @@ package com.blooddonation.backend.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalDateTime;
+
 @Entity
 @Table(name = "blood_requests")
 public class BloodRequest {
@@ -15,8 +17,30 @@ public class BloodRequest {
     private String hospital;
     private String city;
     private String urgency;
+    private Integer unitsNeeded;
+    private Integer unitsFulfilled;
+    private String contactPhone;
+    private String notes;
+    private String status;
+    private LocalDateTime createdAt;
 
     public BloodRequest() {
+    }
+
+    @PrePersist
+    void onCreate() {
+        if (unitsNeeded == null) {
+            unitsNeeded = 1;
+        }
+        if (unitsFulfilled == null || unitsFulfilled < 0) {
+            unitsFulfilled = 0;
+        }
+        if (status == null || status.isBlank()) {
+            status = "OPEN";
+        }
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
     }
 
     public Long getId() {
@@ -65,5 +89,53 @@ public class BloodRequest {
 
     public void setUrgency(String urgency) {
         this.urgency = urgency;
+    }
+
+    public Integer getUnitsNeeded() {
+        return unitsNeeded;
+    }
+
+    public void setUnitsNeeded(Integer unitsNeeded) {
+        this.unitsNeeded = unitsNeeded;
+    }
+
+    public Integer getUnitsFulfilled() {
+        return unitsFulfilled;
+    }
+
+    public void setUnitsFulfilled(Integer unitsFulfilled) {
+        this.unitsFulfilled = unitsFulfilled;
+    }
+
+    public String getContactPhone() {
+        return contactPhone;
+    }
+
+    public void setContactPhone(String contactPhone) {
+        this.contactPhone = contactPhone;
+    }
+
+    public String getNotes() {
+        return notes;
+    }
+
+    public void setNotes(String notes) {
+        this.notes = notes;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
+    }
+
+    public LocalDateTime getCreatedAt() {
+        return createdAt;
+    }
+
+    public void setCreatedAt(LocalDateTime createdAt) {
+        this.createdAt = createdAt;
     }
 }
