@@ -2,305 +2,477 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Request Blood</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Need Blood — Blood Donation Network</title>
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <main class="container">
+    <header id="siteHeader" class="app-header" data-active="request.html"></header>
 
-        <h1>Request Blood</h1>
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <div class="page-header">
+            <div>
+                <div class="breadcrumbs">
+                    <a href="index.html">Home</a> <span>/</span> <span>Need Blood</span>
+                </div>
+                <h1>Request Blood &amp; Find Matching Donors</h1>
+                <p class="subtitle" style="margin: 0;">Post a blood need for a patient or hospital and immediately see nearby compatible donors you can call.</p>
+            </div>
+            <div class="inline-actions">
+                <button type="button" id="printRequestsBtn" class="btn btn-sm btn-outline">Print List</button>
+                <button type="button" id="exportRequestsCsvBtn" class="btn btn-sm btn-outline">Download List (CSV)</button>
+                <a href="inventory.html" class="btn btn-sm btn-secondary">Check Blood Stock →</a>
+            </div>
+        </div>
 
-        <form id="requestForm">
+        <div class="two-col-layout" style="margin-bottom: 24px;">
+            <section class="container">
+                <h2>Post a Blood Request</h2>
+                <p class="subtitle">We automatically show exact matches and safe compatible donors in the same city first.</p>
 
-            <label for="patientName">
-                Patient Name
-            </label>
+                <form id="requestForm" class="form-grid">
+                    <div class="form-group">
+                        <label for="patientName">Patient Name</label>
+                        <input type="text" id="patientName" placeholder="Enter patient's name" required>
+                    </div>
 
-            <input
-                type="text"
-                id="patientName"
-                placeholder="Enter patient name"
-                required
-            >
+                    <div class="form-group">
+                        <label for="bloodGroup">Patient Blood Type</label>
+                        <select id="bloodGroup" required>
+                            <option value="">Choose blood type</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
 
-            <label for="bloodGroup">
-                Blood Group
-            </label>
+                    <div class="form-group">
+                        <label for="unitsNeeded">Units (Bags) Needed</label>
+                        <input type="number" id="unitsNeeded" min="1" max="20" value="1" required>
+                    </div>
 
-            <select id="bloodGroup" required>
+                    <div class="form-group">
+                        <label for="urgency">How Urgent Is This?</label>
+                        <select id="urgency">
+                            <option value="HIGH">Urgent — Needed right away</option>
+                            <option value="MEDIUM">Moderate — Needed soon</option>
+                            <option value="LOW">Standard — Planned care</option>
+                        </select>
+                    </div>
 
-                <option value="">
-                    Select Blood Group
-                </option>
+                    <div class="form-group">
+                        <label for="hospital">Hospital Name</label>
+                        <input type="text" id="hospital" placeholder="e.g. City General Hospital" required>
+                    </div>
 
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
+                    <div class="form-group">
+                        <label for="city">City or Town</label>
+                        <input type="text" id="city" placeholder="e.g. Seattle" required>
+                    </div>
 
-            </select>
+                    <div class="form-group full-width">
+                        <label for="contactPhone">Family or Hospital Contact Phone (optional)</label>
+                        <input type="tel" id="contactPhone" placeholder="e.g. +1 555-0190">
+                        <p class="field-hint">Helps volunteers and staff reach the right person quickly.</p>
+                    </div>
 
-            <label for="hospital">
-                Hospital
-            </label>
+                    <div class="form-group full-width">
+                        <label for="notes">Helpful Details / Ward Number (optional)</label>
+                        <input type="text" id="notes" maxlength="500" placeholder="e.g. ICU Ward 3, ask for duty nurse">
+                    </div>
 
-            <input
-                type="text"
-                id="hospital"
-                placeholder="Enter hospital"
-                required
-            >
+                    <div class="form-group full-width">
+                        <button type="submit">Post Request &amp; Find Donors</button>
+                    </div>
+                </form>
 
-            <label for="city">
-                City
-            </label>
+                <div id="requestMessage" class="alert" role="status" aria-live="polite"></div>
+            </section>
 
-            <input
-                type="text"
-                id="city"
-                placeholder="Enter city"
-                required
-            >
+            <section class="panel" id="matchesPanel">
+                <h2>Matching Ready Donors</h2>
+                <p class="subtitle">Submit the form or click <strong>Find Donors</strong> on any request below to see people who can safely donate right now.</p>
+                <div id="matches">
+                    <div class="empty-state">Submit a request or select "Find Donors" below to see matching volunteers here.</div>
+                </div>
+            </section>
+        </div>
 
-            <label for="urgency">
-                Urgency Level
-            </label>
+        <section class="container">
+            <div class="toolbar-row">
+                <div>
+                    <h2 style="margin-bottom: 4px;">Active &amp; Recent Requests</h2>
+                    <span id="requestsCount" class="subtitle" style="margin: 0;">Loading requests...</span>
+                </div>
+                <div class="inline-actions">
+                    <div id="requestStatusTabs" class="pill-tabs" role="tablist" aria-label="Filter requests by status"></div>
+                    <button type="button" id="refreshRequestsBtn" class="btn btn-sm btn-outline">Refresh</button>
+                </div>
+            </div>
 
-            <select id="urgency">
+            <div class="filter-bar" style="grid-template-columns: 1fr 1fr auto;">
+                <div class="form-group">
+                    <label for="requestSearch">Search Patient, Hospital, or City</label>
+                    <input type="text" id="requestSearch" placeholder="e.g. Harborview or Seattle">
+                </div>
 
-                <option value="LOW">
-                    LOW
-                </option>
+                <div class="form-group">
+                    <label for="urgencyFilter">Filter by Urgency</label>
+                    <select id="urgencyFilter">
+                        <option value="">All Levels</option>
+                        <option value="HIGH">Urgent</option>
+                        <option value="MEDIUM">Moderate</option>
+                        <option value="LOW">Standard</option>
+                    </select>
+                </div>
 
-                <option value="MEDIUM">
-                    MEDIUM
-                </option>
+                <button type="button" id="clearRequestFiltersBtn" class="btn btn-secondary">Clear</button>
+            </div>
 
-                <option value="HIGH">
-                    HIGH - Emergency
-                </option>
-
-            </select>
-
-            <button type="submit">
-                Submit Blood Request
-            </button>
-
-        </form>
-
-        <div id="matches"></div>
-
+            <div id="queueMessage" class="alert" role="status" aria-live="polite"></div>
+            <div id="requestsList"></div>
+        </section>
     </main>
 
     <script src="config.js"></script>
-
+    <script src="script.js"></script>
     <script>
+        const requestForm = document.getElementById("requestForm");
+        const requestMessage = document.getElementById("requestMessage");
+        const matchesDiv = document.getElementById("matches");
+        const requestsList = document.getElementById("requestsList");
+        const requestsCount = document.getElementById("requestsCount");
+        const queueMessage = document.getElementById("queueMessage");
+        const requestStatusTabs = document.getElementById("requestStatusTabs");
+        const requestSearch = document.getElementById("requestSearch");
+        const urgencyFilter = document.getElementById("urgencyFilter");
 
-        const requestForm =
-            document.getElementById("requestForm");
+        let allRequests = [];
+        let filteredRequests = [];
+        let activeStatusTab = "";
 
-        const matchesDiv =
-            document.getElementById("matches");
+        function setQueueMessage(text, variant) {
+            queueMessage.textContent = text;
+            queueMessage.className = text ? "alert " + variant : "alert";
+        }
 
-        requestForm.addEventListener(
-            "submit",
-            async function (event) {
-
-                event.preventDefault();
-
-                matchesDiv.innerHTML =
-                    "<p>Finding matching donors...</p>";
-
-                const request = {
-
-                    patientName:
-                        document
-                            .getElementById("patientName")
-                            .value
-                            .trim(),
-
-                    bloodGroup:
-                        document
-                            .getElementById("bloodGroup")
-                            .value
-                            .trim()
-                            .toUpperCase(),
-
-                    hospital:
-                        document
-                            .getElementById("hospital")
-                            .value
-                            .trim(),
-
-                    city:
-                        document
-                            .getElementById("city")
-                            .value
-                            .trim(),
-
-                    urgency:
-                        document
-                            .getElementById("urgency")
-                            .value
-                };
-
-                try {
-
-                    /*
-                     * STEP 1
-                     * Save blood request
-                     */
-
-                    const saveResponse =
-                        await fetch(
-                            API_URL + "/api/requests",
-                            {
-                                method: "POST",
-
-                                headers: {
-                                    "Content-Type":
-                                        "application/json"
-                                },
-
-                                body:
-                                    JSON.stringify(request)
-                            }
-                        );
-
-                    if (!saveResponse.ok) {
-
-                        throw new Error(
-                            "Failed to save request. HTTP " +
-                            saveResponse.status
-                        );
-                    }
-
-                    /*
-                     * STEP 2
-                     * Find matching donors
-                     */
-
-                    const response =
-                        await fetch(
-                            API_URL +
-                            "/api/match/" +
-                            encodeURIComponent(
-                                request.bloodGroup
-                            )
-                        );
-
-                    if (!response.ok) {
-
-                        throw new Error(
-                            "Failed to find matching donors. HTTP " +
-                            response.status
-                        );
-                    }
-
-                    const donors =
-                        await response.json();
-
-                    /*
-                     * STEP 3
-                     * Display matching donors
-                     */
-
-                    let html =
-                        "<h2>Matching Donors</h2>";
-
-                    if (donors.length === 0) {
-
-                        html += `
-                            <p>
-                                No matching donors
-                                found.
-                            </p>
-                        `;
-
-                    } else {
-
-                        donors.forEach(donor => {
-
-                            html += `
-                                <div class="donor-card">
-
-                                    <h3>
-                                        ${donor.name}
-                                    </h3>
-
-                                    <p>
-                                        <strong>
-                                            Blood Group:
-                                        </strong>
-                                        ${donor.bloodGroup}
-                                    </p>
-
-                                    <p>
-                                        <strong>
-                                            Phone:
-                                        </strong>
-                                        ${donor.phone}
-                                    </p>
-
-                                    <p>
-                                        <strong>
-                                            City:
-                                        </strong>
-                                        ${donor.city}
-                                    </p>
-
-                                    <p>
-                                        <strong>
-                                            Available:
-                                        </strong>
-                                        Yes
-                                    </p>
-
-                                </div>
-                            `;
-                        });
-                    }
-
-                    matchesDiv.innerHTML = html;
-
-                    requestForm.reset();
-
-                } catch (error) {
-
-                    console.error(
-                        "Request error:",
-                        error
-                    );
-
-                    matchesDiv.innerHTML = `
-                        <p class="error">
-                            Unable to submit request.
-                        </p>
-
-                        <p class="error">
-                            ${error.message}
-                        </p>
-                    `;
+        function renderStatusTabs() {
+            const counts = { "": allRequests.length, OPEN: 0, FULFILLED: 0, CANCELLED: 0 };
+            allRequests.forEach(r => {
+                const st = (r.status || "OPEN").toUpperCase();
+                if (counts[st] !== undefined) {
+                    counts[st]++;
                 }
-            }
-        );
+            });
 
+            const tabs = [
+                ["", "All (" + counts[""] + ")"],
+                ["OPEN", "Needs Blood (" + counts.OPEN + ")"],
+                ["FULFILLED", "Fulfilled (" + counts.FULFILLED + ")"],
+                ["CANCELLED", "Cancelled (" + counts.CANCELLED + ")"]
+            ];
+
+            requestStatusTabs.replaceChildren(
+                ...tabs.map(([value, label]) => {
+                    const btn = el(
+                        "button",
+                        "pill-tab" + (activeStatusTab === value ? " active" : ""),
+                        label
+                    );
+                    btn.type = "button";
+                    btn.addEventListener("click", () => {
+                        activeStatusTab = value;
+                        renderRequestsQueue();
+                    });
+                    return btn;
+                })
+            );
+        }
+
+        async function runMatchLookup(bloodGroup, city, headingPrefix, activeRequest) {
+            matchesDiv.replaceChildren(createSkeletonGrid(2));
+            try {
+                const query = city ? "?city=" + encodeURIComponent(city) : "";
+                const donors = await apiRequest(
+                    "/api/match/" + encodeURIComponent(bloodGroup) + query
+                );
+                const heading = (headingPrefix || "Compatible Donors for " + bloodGroup) +
+                    " (" + donors.length + ")";
+                const canDispatch = activeRequest && (activeRequest.status || "OPEN").toUpperCase() === "OPEN";
+                renderDonorCards(
+                    matchesDiv,
+                    donors,
+                    "No ready compatible donors found right now for " + bloodGroup + ". You can still check Blood Stock for stored units.",
+                    heading,
+                    {
+                        matchCity: city,
+                        matchBloodGroup: bloodGroup,
+                        onDispatch: canDispatch ? async (donor, button) => {
+                            button.disabled = true;
+                            try {
+                                await apiRequest("/api/dispatches", {
+                                    method: "POST",
+                                    headers: { "Content-Type": "application/json" },
+                                    body: JSON.stringify({
+                                        requestId: activeRequest.id,
+                                        donorId: donor.id
+                                    })
+                                });
+                                button.textContent = "Assigned";
+                                showToast(
+                                    "Added " + donor.name + " to follow-up list for " + activeRequest.patientName + ".",
+                                    "success"
+                                );
+                            } catch (error) {
+                                button.disabled = false;
+                                showToast(error.message || "Unable to assign donor.", "error");
+                            }
+                        } : null
+                    }
+                );
+            } catch (error) {
+                matchesDiv.replaceChildren(
+                    createTextParagraph(error.message || "Unable to find matching donors.", "alert error")
+                );
+            }
+        }
+
+        function renderRequestsQueue() {
+            renderStatusTabs();
+            const urgency = urgencyFilter.value;
+            const query = requestSearch.value.trim().toLowerCase();
+
+            filteredRequests = allRequests.filter(req => {
+                const reqStatus = (req.status || "OPEN").toUpperCase();
+                const reqUrgency = (req.urgency || "LOW").toUpperCase();
+                if (activeStatusTab && reqStatus !== activeStatusTab) {
+                    return false;
+                }
+                if (urgency && reqUrgency !== urgency) {
+                    return false;
+                }
+                if (query) {
+                    const hay = [req.patientName, req.hospital, req.city, req.bloodGroup]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase();
+                    if (!hay.includes(query)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            requestsCount.textContent = "Showing " + filteredRequests.length + " of " + allRequests.length + " requests";
+
+            renderRequestCards(requestsList, filteredRequests, "No blood requests match your search.", {
+                onFindMatches: async (req) => {
+                    await runMatchLookup(
+                        req.bloodGroup,
+                        req.city,
+                        "Compatible Donors for " + req.patientName + " (" + req.bloodGroup + ")",
+                        req
+                    );
+                    document.getElementById("matchesPanel").scrollIntoView({ behavior: "smooth" });
+                },
+                onFulfillUnit: async (req, button) => {
+                    button.disabled = true;
+                    try {
+                        const updated = await apiRequest("/api/requests/" + req.id + "/fulfill-unit", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ units: 1 })
+                        });
+                        const msg = "Recorded 1 unit received for " + updated.patientName +
+                            " (" + updated.unitsFulfilled + "/" + updated.unitsNeeded + ").";
+                        setQueueMessage(msg, "success");
+                        showToast(msg, "success");
+                        await loadRequests();
+                        await refreshUrgentBanner();
+                    } catch (error) {
+                        button.disabled = false;
+                        setQueueMessage(error.message || "Unable to update unit count.", "error");
+                    }
+                },
+                onUseBankUnit: async (req, button) => {
+                    button.disabled = true;
+                    try {
+                        await apiRequest("/api/inventory/" + encodeURIComponent(req.bloodGroup), {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ delta: -1 })
+                        });
+                        const updated = await apiRequest("/api/requests/" + req.id + "/fulfill-unit", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ units: 1 })
+                        });
+                        const msg = "Issued 1 " + req.bloodGroup + " unit from Blood Stock to " + updated.patientName + ".";
+                        setQueueMessage(msg, "success");
+                        showToast(msg, "success");
+                        await loadRequests();
+                        await refreshUrgentBanner();
+                    } catch (error) {
+                        button.disabled = false;
+                        setQueueMessage(error.message || "Not enough stored units in Blood Stock.", "error");
+                        showToast(error.message || "Not enough stored units in Blood Stock.", "error");
+                    }
+                },
+                onUpdateStatus: async (req, nextStatus, button) => {
+                    button.disabled = true;
+                    try {
+                        const updated = await apiRequest("/api/requests/" + req.id + "/status", {
+                            method: "PATCH",
+                            headers: { "Content-Type": "application/json" },
+                            body: JSON.stringify({ status: nextStatus })
+                        });
+                        const msg = "Updated " + updated.patientName + "'s request status.";
+                        setQueueMessage(msg, "success");
+                        showToast(msg, "success");
+                        await loadRequests();
+                        await refreshUrgentBanner();
+                    } catch (error) {
+                        button.disabled = false;
+                        setQueueMessage(error.message || "Unable to update request status.", "error");
+                    }
+                },
+                onDelete: async (req, button) => {
+                    if (!window.confirm("Remove blood request for " + req.patientName + "?")) {
+                        return;
+                    }
+                    button.disabled = true;
+                    try {
+                        await apiRequest("/api/requests/" + req.id, { method: "DELETE" });
+                        allRequests = allRequests.filter(item => item.id !== req.id);
+                        setQueueMessage("Removed request for " + req.patientName + ".", "success");
+                        showToast("Removed request for " + req.patientName, "info");
+                        renderRequestsQueue();
+                        await refreshUrgentBanner();
+                    } catch (error) {
+                        button.disabled = false;
+                        setQueueMessage(error.message || "Unable to remove request.", "error");
+                    }
+                }
+            });
+        }
+
+        async function loadRequests() {
+            requestsList.replaceChildren(createSkeletonGrid(3));
+            try {
+                allRequests = await apiRequest("/api/requests");
+                renderRequestsQueue();
+            } catch (error) {
+                console.error("Loading requests failed:", error);
+                requestsCount.textContent = "Could not load requests";
+                requestsList.replaceChildren(
+                    createTextParagraph(error.message || "Unable to load requests.", "alert error")
+                );
+            }
+        }
+
+        requestForm.addEventListener("submit", async function (event) {
+            event.preventDefault();
+
+            requestMessage.textContent = "Saving request and searching for matching donors...";
+            requestMessage.className = "alert info";
+
+            const payload = {
+                patientName: document.getElementById("patientName").value.trim(),
+                bloodGroup: document.getElementById("bloodGroup").value.trim().toUpperCase(),
+                unitsNeeded: Number(document.getElementById("unitsNeeded").value) || 1,
+                hospital: document.getElementById("hospital").value.trim(),
+                city: document.getElementById("city").value.trim(),
+                contactPhone: document.getElementById("contactPhone").value.trim(),
+                notes: document.getElementById("notes").value.trim(),
+                urgency: document.getElementById("urgency").value
+            };
+
+            try {
+                const saved = await apiRequest("/api/requests", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+
+                requestMessage.textContent = "Request saved for " + saved.patientName + ". Compatible donors are shown on the right.";
+                requestMessage.className = "alert success";
+                showToast("Request posted for " + saved.patientName, "success");
+
+                await runMatchLookup(
+                    saved.bloodGroup,
+                    saved.city,
+                    "Compatible Donors for " + saved.patientName + " (" + saved.bloodGroup + ")",
+                    saved
+                );
+
+                requestForm.reset();
+                document.getElementById("unitsNeeded").value = "1";
+                await loadRequests();
+                await refreshUrgentBanner();
+            } catch (error) {
+                console.error("Request error:", error);
+                requestMessage.textContent = error.message || "Unable to submit request.";
+                requestMessage.className = "alert error";
+            }
+        });
+
+        requestSearch.addEventListener("input", renderRequestsQueue);
+        urgencyFilter.addEventListener("change", renderRequestsQueue);
+        document.getElementById("printRequestsBtn").addEventListener("click", () => window.print());
+        document.getElementById("refreshRequestsBtn").addEventListener("click", loadRequests);
+        document.getElementById("clearRequestFiltersBtn").addEventListener("click", function () {
+            activeStatusTab = "";
+            requestSearch.value = "";
+            urgencyFilter.value = "";
+            setQueueMessage("", "");
+            renderRequestsQueue();
+        });
+
+        document.getElementById("exportRequestsCsvBtn").addEventListener("click", function () {
+            if (filteredRequests.length === 0) {
+                showToast("No requests to download.", "info");
+                return;
+            }
+            exportCsv(
+                "blood-requests.csv",
+                ["ID", "Patient", "Blood Type", "Urgency", "Status", "Units Collected", "Units Needed", "Hospital", "City", "Contact", "Notes"],
+                filteredRequests.map(r => [
+                    r.id,
+                    r.patientName,
+                    r.bloodGroup,
+                    r.urgency,
+                    r.status || "OPEN",
+                    r.unitsFulfilled || 0,
+                    r.unitsNeeded || 1,
+                    r.hospital,
+                    r.city,
+                    r.contactPhone || "",
+                    r.notes || ""
+                ])
+            );
+            showToast("Downloaded " + filteredRequests.length + " requests.", "success");
+        });
+
+        const urlParams = new URLSearchParams(window.location.search);
+        const presetGroup = (urlParams.get("bloodGroup") || "").trim().toUpperCase();
+        const presetCity = (urlParams.get("city") || "").trim();
+        if (BLOOD_GROUPS.includes(presetGroup)) {
+            document.getElementById("bloodGroup").value = presetGroup;
+            if (presetCity) {
+                document.getElementById("city").value = presetCity;
+            }
+            runMatchLookup(presetGroup, presetCity);
+        }
+
+        loadRequests();
     </script>
 
 </body>

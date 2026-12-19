@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Blood Stock — Blood Donation Network</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header id="siteHeader" class="app-header" data-active="inventory.html"></header>
+
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <div class="page-header">
+            <div>
+                <div class="breadcrumbs">
+                    <a href="index.html">Home</a> <span>/</span> <span>Blood Stock</span>
+                </div>
+                <h1>Blood Stock &amp; Donor Follow-Ups</h1>
+                <p class="subtitle" style="margin: 0;">See how many stored blood bags are on hand and track progress with volunteers who were contacted.</p>
+            </div>
+            <div class="inline-actions">
+                <span id="bankSummaryBadge" class="badge badge-info">0 units total</span>
+                <button type="button" id="refreshInventoryBtn" class="btn btn-sm btn-outline">Refresh Stock</button>
+            </div>
+        </div>
+
+        <div id="lowStockAlert" class="alert error" style="margin-top: 0; margin-bottom: 18px;" hidden></div>
+
+        <section class="panel">
+            <h2>Stored Blood Units by Blood Type</h2>
+            <p class="subtitle">Use -1 or +1 to update available bags, or adjust the low-stock warning limit for any blood type.</p>
+            <div id="inventoryMessage" class="alert" role="status" aria-live="polite"></div>
+            <div id="inventoryTankGrid" class="tank-grid"></div>
+        </section>
+
+        <section class="container">
+            <div class="toolbar-row">
+                <div>
+                    <h2 style="margin-bottom: 4px;">Donor Contact &amp; Follow-Up List</h2>
+                    <span id="dispatchesCount" class="subtitle" style="margin: 0;">Loading follow-ups...</span>
+                </div>
+                <div class="inline-actions">
+                    <div id="dispatchStatusTabs" class="pill-tabs" role="tablist" aria-label="Filter follow-ups by status"></div>
+                    <button type="button" id="exportDispatchesCsvBtn" class="btn btn-sm btn-outline">Download List (CSV)</button>
+                    <button type="button" id="refreshDispatchesBtn" class="btn btn-sm btn-outline">Refresh</button>
+                </div>
+            </div>
+
+            <div id="dispatchMessage" class="alert" role="status" aria-live="polite"></div>
+            <div id="dispatchesList"></div>
+        </section>
+    </main>
+
+    <script src="config.js"></script>
+    <script src="script.js"></script>
+    <script>
+        const inventoryTankGrid = document.getElementById("inventoryTankGrid");
+        const inventoryMessage = document.getElementById("inventoryMessage");
+        const lowStockAlert = document.getElementById("lowStockAlert");
+        const bankSummaryBadge = document.getElementById("bankSummaryBadge");
+        const dispatchesList = document.getElementById("dispatchesList");
+        const dispatchesCount = document.getElementById("dispatchesCount");
+        const dispatchMessage = document.getElementById("dispatchMessage");
+        const dispatchStatusTabs = document.getElementById("dispatchStatusTabs");
+
+        let allDispatches = [];
+        let filteredDispatches = [];
+        let activeDispatchStatus = "";
+
+        function setFeedback(target, text, variant) {
+            target.textContent = text;
+            target.className = text ? "alert " + variant : "alert";
+        }
+
+        function renderDispatchTabs() {
+            const counts = { "": allDispatches.length, CONTACTED: 0, CONFIRMED: 0, COMPLETED: 0, DECLINED: 0 };
+            allDispatches.forEach(item => {
+                const st = (item.status || "CONTACTED").toUpperCase();
+                if (counts[st] !== undefined) {
+                    counts[st]++;
+                }
+            });
+
+            const tabs = [
+                ["", "All (" + counts[""] + ")"],
+                ["CONTACTED", "Reached Out (" + counts.CONTACTED + ")"],
+                ["CONFIRMED", "Confirmed (" + counts.CONFIRMED + ")"],
+                ["COMPLETED", "Donated (" + counts.COMPLETED + ")"],
+                ["DECLINED", "Unable (" + counts.DECLINED + ")"]
+            ];
+
+            dispatchStatusTabs.replaceChildren(
+                ...tabs.map(([value, label]) => {
+                    const btn = el(
+                        "button",
+                        "pill-tab" + (activeDispatchStatus === value ? " active" : ""),
+                        label
+                    );
+                    btn.type = "button";
+                    btn.addEventListener("click", () => {
+                        activeDispatchStatus = value;
+                        renderDispatchesQueue();
+                    });
+                    return btn;
+                })
+            );
+        }
+
+        async function adjustStock(bloodGroup, delta, button) {
+            button.disabled = true;
+            try {
+                await apiRequest("/api/inventory/" + encodeURIComponent(bloodGroup), {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ delta: delta })
+                });
+                showToast(
+                    bloodGroup + " stock updated (" + (delta > 0 ? "+" : "") + delta + " unit)",
+                    "success"
+                );
+                await loadInventory();
+            } catch (error) {
+                button.disabled = false;
+                setFeedback(inventoryMessage, error.message || "Unable to update blood stock.", "error");
+            }
+        }
+
+        async function updateThreshold(bloodGroup, currentThreshold) {
+            const input = window.prompt(
+                "Set minimum safe unit limit for " + bloodGroup + ":",
+                String(currentThreshold)
+            );
+            if (input === null) {
+                return;
+            }
+            const parsed = Number(input);
+            if (!Number.isInteger(parsed) || parsed < 0) {
+                showToast("Please enter a whole number (0 or higher).", "error");
+                return;
+            }
+            try {
+                await apiRequest("/api/inventory/" + encodeURIComponent(bloodGroup), {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ minimumThreshold: parsed })
+                });
+                showToast("Updated low-stock limit for " + bloodGroup + " to " + parsed, "success");
+                await loadInventory();
+            } catch (error) {
+                setFeedback(inventoryMessage, error.message || "Unable to update limit.", "error");
+            }
+        }
+
+        function renderInventoryTanks(items) {
+            let totalUnits = 0;
+            const lowGroups = [];
+
+            const cards = items.map(item => {
+                const units = Number(item.unitsAvailable || 0);
+                const threshold = Math.max(1, Number(item.minimumThreshold || 5));
+                const low = Boolean(item.lowStock);
+                totalUnits += units;
+                if (low) {
+                    lowGroups.push(item.bloodGroup);
+                }
+
+                const card = el("article", "tank-card" + (low ? " low-stock" : ""));
+                const top = el("div", "tank-top");
+                top.appendChild(el("span", "blood-badge", item.bloodGroup));
+                top.appendChild(createBadge(low ? "Running Low" : "In Stock", low ? "danger" : "success"));
+                card.appendChild(top);
+
+                card.appendChild(el("div", "tank-units", units + (units === 1 ? " unit" : " units")));
+                card.appendChild(el("div", "tank-threshold", "Warning below: " + (item.minimumThreshold ?? 5) + " units"));
+
+                const pct = Math.min(100, Math.round((units / Math.max(threshold * 2, 10)) * 100));
+                const track = el("div", "progress-track");
+                const fill = el("div", "progress-fill" + (low ? "" : " complete"));
+                fill.style.width = pct + "%";
+                track.appendChild(fill);
+                card.appendChild(track);
+
+                const controls = el("div", "tank-controls");
+                const minusBtn = el("button", "btn btn-sm btn-outline", "-1");
+                minusBtn.type = "button";
+                minusBtn.setAttribute("aria-label", "Remove 1 unit of " + item.bloodGroup);
+                minusBtn.disabled = units <= 0;
+                minusBtn.addEventListener("click", () => adjustStock(item.bloodGroup, -1, minusBtn));
+
+                const plusBtn = el("button", "btn btn-sm btn-success-outline", "+1");
+                plusBtn.type = "button";
+                plusBtn.setAttribute("aria-label", "Add 1 unit of " + item.bloodGroup);
+                plusBtn.addEventListener("click", () => adjustStock(item.bloodGroup, 1, plusBtn));
+
+                const thresholdBtn = el("button", "btn btn-sm btn-outline", "Limit");
+                thresholdBtn.type = "button";
+                thresholdBtn.addEventListener("click", () => updateThreshold(item.bloodGroup, item.minimumThreshold ?? 5));
+
+                controls.appendChild(minusBtn);
+                controls.appendChild(plusBtn);
+                controls.appendChild(thresholdBtn);
+                card.appendChild(controls);
+
+                return card;
+            });
+
+            bankSummaryBadge.textContent = totalUnits + " units • " + lowGroups.length + " running low";
+            bankSummaryBadge.className = "badge " + (lowGroups.length > 0 ? "badge-warning" : "badge-success");
+
+            if (lowGroups.length > 0) {
+                const actionLink = el("a", "phone-link", "Find " + lowGroups[0] + " Donors →");
+                actionLink.href = "donors.html?bloodGroup=" + encodeURIComponent(lowGroups[0]);
+                lowStockAlert.hidden = false;
+                lowStockAlert.replaceChildren(
+                    document.createTextNode("Low Blood Stock: " + lowGroups.join(", ") + " need replenishing. "),
+                    actionLink
+                );
+            } else {
+                lowStockAlert.hidden = true;
+            }
+
+            inventoryTankGrid.replaceChildren(...cards);
+        }
+
+        async function loadInventory() {
+            inventoryTankGrid.replaceChildren(createSkeletonGrid(4));
+            try {
+                const items = await apiRequest("/api/inventory");
+                renderInventoryTanks(items);
+                setFeedback(inventoryMessage, "", "");
+            } catch (error) {
+                console.error("Failed to load inventory:", error);
+                setFeedback(inventoryMessage, error.message || "Unable to load blood stock.", "error");
+            }
+        }
+
+        function renderDispatchesQueue() {
+            renderDispatchTabs();
+            filteredDispatches = allDispatches.filter(log =>
+                !activeDispatchStatus || (log.status || "CONTACTED").toUpperCase() === activeDispatchStatus
+            );
+            dispatchesCount.textContent = "Showing " + filteredDispatches.length + " of " + allDispatches.length + " donor follow-ups";
+
+            renderDispatchCards(
+                dispatchesList,
+                filteredDispatches,
+                "No donor follow-ups yet. Go to Need Blood and click Contact & Assign on a matching donor.",
+                {
+                    onUpdateStatus: async (log, nextStatus, button) => {
+                        button.disabled = true;
+                        try {
+                            const updated = await apiRequest("/api/dispatches/" + log.id + "/status", {
+                                method: "PATCH",
+                                headers: { "Content-Type": "application/json" },
+                                body: JSON.stringify({ status: nextStatus })
+                            });
+                            const msg = updated.status === "COMPLETED"
+                                ? "Thank you! Marked " + updated.donorName + "'s donation complete and updated the request."
+                                : "Updated status for " + updated.donorName + ".";
+                            setFeedback(dispatchMessage, msg, "success");
+                            showToast(msg, "success");
+                            await loadDispatches();
+                            await refreshUrgentBanner();
+                        } catch (error) {
+                            button.disabled = false;
+                            setFeedback(dispatchMessage, error.message || "Unable to update status.", "error");
+                        }
+                    },
+                    onDelete: async (log, button) => {
+                        if (!window.confirm("Remove this follow-up entry?")) {
+                            return;
+                        }
+                        button.disabled = true;
+                        try {
+                            await apiRequest("/api/dispatches/" + log.id, { method: "DELETE" });
+                            allDispatches = allDispatches.filter(item => item.id !== log.id);
+                            setFeedback(dispatchMessage, "Removed follow-up entry.", "success");
+                            renderDispatchesQueue();
+                        } catch (error) {
+                            button.disabled = false;
+                            setFeedback(dispatchMessage, error.message || "Unable to remove entry.", "error");
+                        }
+                    }
+                }
+            );
+        }
+
+        async function loadDispatches() {
+            dispatchesList.replaceChildren(createSkeletonGrid(3));
+            try {
+                allDispatches = await apiRequest("/api/dispatches");
+                renderDispatchesQueue();
+            } catch (error) {
+                console.error("Failed to load dispatches:", error);
+                dispatchesCount.textContent = "Could not load follow-ups";
+                dispatchesList.replaceChildren(
+                    createTextParagraph(error.message || "Unable to load follow-ups.", "alert error")
+                );
+            }
+        }
+
+        document.getElementById("refreshInventoryBtn").addEventListener("click", loadInventory);
+        document.getElementById("refreshDispatchesBtn").addEventListener("click", loadDispatches);
+
+        document.getElementById("exportDispatchesCsvBtn").addEventListener("click", function () {
+            if (filteredDispatches.length === 0) {
+                showToast("No entries to download.", "info");
+                return;
+            }
+            exportCsv(
+                "donor-followups.csv",
+                ["ID", "Status", "Donor", "Donor Blood Type", "Donor Phone", "Patient", "Needed Blood Type", "Hospital"],
+                filteredDispatches.map(d => [
+                    d.id,
+                    d.status,
+                    d.donorName,
+                    d.donorBloodGroup,
+                    d.donorPhone,
+                    d.patientName,
+                    d.requestedBloodGroup,
+                    d.hospital
+                ])
+            );
+            showToast("Downloaded " + filteredDispatches.length + " entries.", "success");
+        });
+
+        loadInventory();
+        loadDispatches();
+    </script>
+
+</body>
+
+</html>

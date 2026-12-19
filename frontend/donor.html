@@ -2,94 +2,130 @@
 <html lang="en">
 
 <head>
-
     <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Register Donor</title>
-
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donate Blood — Blood Donation Network</title>
     <link rel="stylesheet" href="style.css">
-
 </head>
 
 <body>
 
-    <main class="container">
+    <header id="siteHeader" class="app-header" data-active="donor.html"></header>
 
-        <h1>Register Donor</h1>
+    <main id="mainContent" class="app-shell" tabindex="-1">
+        <div class="page-header">
+            <div>
+                <div class="breadcrumbs">
+                    <a href="index.html">Home</a> <span>/</span> <span>Donate Blood</span>
+                </div>
+                <h1>Volunteer as a Blood Donor</h1>
+                <p class="subtitle" style="margin: 0;">It takes less than a minute to sign up. You can pause or update your availability anytime.</p>
+            </div>
+            <a href="donors.html" class="btn btn-sm btn-outline">See Registered Donors →</a>
+        </div>
 
-        <form id="donorForm">
+        <div class="two-col-layout">
+            <section class="container">
+                <h2>Your Details</h2>
+                <p class="subtitle">Please check your details carefully so patients or local hospitals can reach you in an emergency.</p>
 
-            <label for="name">
-                Name
-            </label>
+                <form id="donorForm" class="form-grid">
+                    <div class="form-group full-width">
+                        <label for="name">Full Name</label>
+                        <input type="text" id="name" placeholder="e.g. Priya Sharma" autocomplete="name" required>
+                    </div>
 
-            <input
-                type="text"
-                id="name"
-                placeholder="Enter your name"
-                required
-            >
+                    <div class="form-group">
+                        <label for="bloodGroup">Blood Type</label>
+                        <select id="bloodGroup" required>
+                            <option value="">Choose your blood type</option>
+                            <option value="A+">A+</option>
+                            <option value="A-">A-</option>
+                            <option value="B+">B+</option>
+                            <option value="B-">B-</option>
+                            <option value="AB+">AB+</option>
+                            <option value="AB-">AB-</option>
+                            <option value="O+">O+</option>
+                            <option value="O-">O-</option>
+                        </select>
+                    </div>
 
-            <label for="bloodGroup">
-                Blood Group
-            </label>
+                    <div class="form-group">
+                        <label for="phone">Phone Number</label>
+                        <input type="tel" id="phone" placeholder="e.g. +1 555-0142" autocomplete="tel" required>
+                        <p class="field-hint">Used only so patients or hospitals can contact you to help.</p>
+                    </div>
 
-            <select id="bloodGroup" required>
+                    <div class="form-group">
+                        <label for="city">City or Town</label>
+                        <input type="text" id="city" placeholder="e.g. Seattle" autocomplete="address-level2" required>
+                        <p class="field-hint">Nearby hospitals see donors in their city first.</p>
+                    </div>
 
-                <option value="">
-                    Select Blood Group
-                </option>
+                    <div class="form-group">
+                        <label for="lastDonationDate">Last Donation Date (if known)</label>
+                        <input type="date" id="lastDonationDate">
+                        <p class="field-hint">Optional — helps protect your 56-day rest period.</p>
+                    </div>
 
-                <option value="A+">A+</option>
-                <option value="A-">A-</option>
-                <option value="B+">B+</option>
-                <option value="B-">B-</option>
-                <option value="AB+">AB+</option>
-                <option value="AB-">AB-</option>
-                <option value="O+">O+</option>
-                <option value="O-">O-</option>
+                    <div class="form-group full-width">
+                        <div class="checkbox-row">
+                            <input type="checkbox" id="available" checked>
+                            <label for="available">I am available to help if someone nearby needs blood</label>
+                        </div>
+                    </div>
 
-            </select>
+                    <div class="form-group full-width">
+                        <button type="submit">Sign Up as a Donor</button>
+                    </div>
+                </form>
 
-            <label for="phone">
-                Phone
-            </label>
+                <div id="message" class="alert" role="status" aria-live="polite"></div>
+            </section>
 
-            <input
-                type="tel"
-                id="phone"
-                placeholder="Enter phone number"
-                required
-            >
+            <aside>
+                <section class="panel">
+                    <h2>Who You Can Help</h2>
+                    <p id="impactHint" class="subtitle" style="margin-bottom: 12px;">
+                        Choose your blood type on the left to see which patients you can save.
+                    </p>
+                    <div id="donorImpactChips" class="compat-chips"></div>
+                </section>
 
-            <label for="city">
-                City
-            </label>
-
-            <input
-                type="text"
-                id="city"
-                placeholder="Enter city"
-                required
-            >
-
-            <button type="submit">
-                Register Donor
-            </button>
-
-        </form>
-
-        <p id="message"></p>
-
+                <section class="panel">
+                    <h2>Before You Donate</h2>
+                    <ul class="info-list">
+                        <li><strong>56-Day Safety Rest:</strong> If you donated within the last 56 days, we keep you off urgent lists until you are fully recovered.</li>
+                        <li><strong>No Surprise Commitments:</strong> Registering only shares your readiness—you decide each time whether you are able to go.</li>
+                        <li><strong>Change Plans Anytime:</strong> Visit <strong>Find a Donor</strong> anytime to mark yourself away or update your phone number.</li>
+                    </ul>
+                </section>
+            </aside>
+        </div>
     </main>
 
     <script src="config.js"></script>
     <script src="script.js"></script>
+    <script>
+        const regBloodGroup = document.getElementById("bloodGroup");
+        const impactHint = document.getElementById("impactHint");
+        const impactChips = document.getElementById("donorImpactChips");
+
+        regBloodGroup.addEventListener("change", () => {
+            const group = regBloodGroup.value;
+            if (!group) {
+                impactHint.textContent = "Choose your blood type on the left to see which patients you can save.";
+                impactChips.replaceChildren();
+                return;
+            }
+            const recipients = COMPATIBLE_RECIPIENTS_MAP[group] || [];
+            impactHint.textContent =
+                "With " + group + " blood, you can help patients with " + recipients.length + " blood type(s):";
+            impactChips.replaceChildren(
+                ...recipients.map(item => createBadge(item, item === group ? "success" : "info"))
+            );
+        });
+    </script>
 
 </body>
 
